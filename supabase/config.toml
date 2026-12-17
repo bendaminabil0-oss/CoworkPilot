@@ -1,0 +1,16 @@
+project_id = "cowork-pilot"
+[api]
+enabled = true
+port = 54321
+schemas = ["public","storage"]
+[db]
+port = 54322
+major_version = 17
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+[storage]
+enabled = true
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]

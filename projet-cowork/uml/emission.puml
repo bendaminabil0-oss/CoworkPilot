@@ -1,0 +1,20 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+actor Visiteur
+participant Formulaire
+participant API
+database PostgreSQL
+actor Agent
+Visiteur -> Formulaire : Ouvrir le lien du hall
+Formulaire -> API : Soumettre les coordonnées
+API -> PostgreSQL : Vérifier espace et slug, insérer en attente
+API --> Formulaire : Accusé de réception
+Agent -> API : Confirmer (demande, choix de fiche, clé)
+API -> PostgreSQL : Verrouiller, créer ou rattacher, émettre ou retrouver carte
+PostgreSQL --> API : Commit avec résultat mémorisé
+API --> Agent : Page carte, partage et PNG
+@enduml

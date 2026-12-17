@@ -1,0 +1,11 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+[*] --> Attente
+Attente --> Refusée : motif
+Attente --> Doublon : dossier identifié
+Attente --> Confirmée : rattacher ou créer
+@enduml

@@ -1,0 +1,529 @@
+import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
+import { PNG } from "pngjs";
+import jsQR from "jsqr";
+const base = process.env.TEST_URL || "http://127.0.0.1:3105";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || undefined,
+  headless: true,
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 960 },
+  });
+  async function capture(name) {
+    if (process.env.REVIEW_DIR) {
+      await page.locator(".toast").waitFor({ state: "hidden" });
+      await page.screenshot({
+        path: process.env.REVIEW_DIR + "/" + name + ".png",
+      });
+    }
+  }
+  await page.goto(base);
+  await page.screenshot({ path: "/tmp/pilot-desktop.png" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: "/tmp/pilot-mobile.png" });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  page.setDefaultTimeout(9000);
+  for (const [action, status] of [
+    ["Simuler le scan", "Accès autorisé"],
+    ["Confirmer l’entrée", "9 jours restants"],
+    ["Scanner à nouveau", "Déjà pointée aujourd’hui"],
+    ["Recommencer", "10 jours disponibles"],
+  ]) {
+    await page.getByRole("button", { name: action }).click();
+    assert.ok((await page.getByRole("status").innerText()).includes(status));
+  }
+  const viewer = page.getByRole("dialog");
+  await page.getByLabel("Choisir un écran").selectOption("11");
+  await viewer.getByRole("heading", { name: "Pointage sur mobile" }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await viewer.getByRole("heading", { name: "Tableau de bord" }).waitFor();
+  await viewer.getByRole("button", { name: "Zoomer" }).click();
+  await viewer.getByRole("button", { name: "Réduire" }).waitFor();
+  await page.keyboard.press("Escape");
+  await viewer.waitFor({ state: "hidden" });
+  const email = "gerant-" + Date.now() + "@example.org";
+  await page.getByRole("link", { name: "S’inscrire" }).first().click();
+  await page.getByLabel("Nom complet").fill("Camille Atlas");
+  await page.getByLabel("Nom du coworking").fill("Atlas essai");
+  await page.getByLabel("Ville", { exact: true }).fill("Casablanca");
+  await page.getByLabel("Téléphone", { exact: true }).fill("0612345678");
+  await page.getByLabel("Adresse e-mail").fill(email);
+  await page
+    .getByLabel("Mot de passe", { exact: true })
+    .fill("Reception-atlas-2026");
+  await page
+    .getByLabel("Confirmation du mot de passe")
+    .fill("Reception-atlas-2026");
+  await page.getByRole("button", { name: "Demander mon essai" }).click();
+  await page.getByRole("region", { name: "Indicateurs principaux" }).waitFor();
+  let failLoading = true;
+  await page.route("**/api/action", async (route) => {
+    if (failLoading && route.request().postDataJSON()?.op === "state") {
+      failLoading = false;
+      await route.fulfill({
+        status: 503,
+        json: { error: "Chargement momentanément indisponible" },
+      });
+    } else await route.continue();
+  });
+  const settingsButton = page.getByRole("button", {
+    name: "Paramètres de l’espace",
+    exact: true,
+  });
+  await page.reload();
+  assert.equal(
+    await page
+      .getByRole("navigation", { name: "Modules du coworking" })
+      .getByRole("button", { name: "Paramètres", exact: true })
+      .count(),
+    0,
+  );
+  await settingsButton.click();
+  await page
+    .getByRole("alert")
+    .filter({ hasText: "Chargement momentanément indisponible" })
+    .waitFor();
+  await page.getByRole("button", { name: "Réessayer", exact: true }).click();
+  await page.getByLabel("Nom du coworking").waitFor();
+  await page.unroute("**/api/action");
+  await capture("parametres-mobile");
+  await page.getByLabel("Nom du coworking").fill("Atlas essai");
+  await page.getByLabel("Horaires d’ouverture").fill("09:00–19:00");
+  const identity = page
+    .locator("form")
+    .filter({ hasText: "Identité et réception" });
+  await identity.getByRole("button").click();
+  await identity
+    .getByRole("status")
+    .filter({ hasText: "Enregistré" })
+    .waitFor();
+  const testLogo = new PNG({ width: 4, height: 4 });
+  testLogo.data.fill(255);
+  await page.getByLabel("Logo du coworking").setInputFiles({
+    name: "logo-test.png",
+    mimeType: "image/png",
+    buffer: PNG.sync.write(testLogo),
+  });
+  await page.getByRole("img", { name: "Logo de Atlas essai" }).waitFor();
+  await page.reload();
+  await settingsButton.click();
+  assert.equal(
+    await page.getByLabel("Nom du coworking").inputValue(),
+    "Atlas essai",
+  );
+  assert.equal(
+    await page.getByLabel("Horaires d’ouverture").inputValue(),
+    "09:00–19:00",
+  );
+  await page.getByRole("img", { name: "Logo de Atlas essai" }).waitFor();
+  const settingsMenu = page.getByRole("navigation", {
+    name: "Rubriques des paramètres",
+  });
+  await settingsMenu
+    .getByRole("button", { name: /Formules et salles/ })
+    .click();
+  await page
+    .getByRole("heading", { name: "Formules et salles", exact: true })
+    .waitFor();
+  const plan = page
+    .locator("form")
+    .filter({ hasText: "Nouvelle formule membre" });
+  await plan.getByLabel("Libellé").fill("Journée coworking");
+  await plan.getByLabel("Prix DH").fill("150");
+  await plan.getByRole("button").click();
+  await plan.getByRole("status").filter({ hasText: "Enregistré" }).waitFor();
+  const addRoom = page.locator("form").filter({ hasText: "Ajouter une salle" });
+  await addRoom.getByLabel("Salle", { exact: true }).fill("Salle test");
+  await addRoom.getByLabel("Capacité").fill("6");
+  await addRoom.getByLabel("Tarif horaire DH").fill("70");
+  await addRoom.getByRole("button").click();
+  await addRoom.getByRole("status").filter({ hasText: "Enregistré" }).waitFor();
+  const changeRoom = page
+    .locator("form")
+    .filter({ hasText: "Modifier le tarif d’une salle" });
+  await changeRoom
+    .locator("select[name=id]")
+    .selectOption({ label: "Salle test" });
+  await changeRoom.getByLabel("Nouveau tarif horaire en DH").fill("75");
+  await changeRoom.getByRole("button").click();
+  await changeRoom
+    .getByRole("status")
+    .filter({ hasText: "Enregistré" })
+    .waitFor();
+  await settingsMenu.getByRole("button", { name: /Abonnement/ }).click();
+  await page.getByText(/Échéance le/).waitFor();
+  await settingsMenu.getByRole("button", { name: /Mon profil/ }).click();
+  const updatedPassword = "Reception-atlas-2027";
+  await page.getByLabel("Nouveau mot de passe").fill(updatedPassword);
+  await page.getByLabel("Confirmer le mot de passe").fill(updatedPassword);
+  await page.getByRole("button", { name: "Modifier le mot de passe" }).click();
+  await page.getByText("Mot de passe modifié", { exact: true }).waitFor();
+  await settingsMenu.getByRole("button", { name: /WhatsApp Business/ }).click();
+  await page.getByRole("button", { name: "Ouvrir les annonces" }).waitFor();
+  await page
+    .getByRole("button", { name: "Retour à l’application" })
+    .first()
+    .click();
+  await page
+    .getByRole("heading", { name: "Tableau de bord", exact: true })
+    .waitFor();
+  await page.getByRole("button", { name: "Admissions", exact: true }).click();
+  await page.getByLabel("Prénom", { exact: true }).fill("Sara");
+  await page.getByLabel("Nom", { exact: true }).fill("Atlas");
+  await page.getByLabel("WhatsApp", { exact: true }).fill("0612345678");
+  await page.getByRole("button", { name: "Confirmer l’admission" }).click();
+  const png = page.getByRole("link", { name: "Télécharger le PNG" });
+  await png.waitFor();
+  assert.match(await png.getAttribute("href"), /^data:image\/png/);
+  const pngBytes = Buffer.from(
+    (await png.getAttribute("href")).split(",")[1],
+    "base64",
+  );
+  const decoded = PNG.sync.read(pngBytes);
+  const scan = jsQR(
+    new Uint8ClampedArray(decoded.data),
+    decoded.width,
+    decoded.height,
+  );
+  assert.ok(scan?.data);
+  await png.scrollIntoViewIfNeeded();
+  await capture("carte-membre");
+  await page.getByLabel("Versé (DH)").scrollIntoViewIfNeeded();
+  await capture("ajout-acces");
+  await page.getByLabel("Versé (DH)").fill("500");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page.getByText("Payé 500 DH · Reste 300 DH", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Pointage", exact: true }).click();
+  await page.getByPlaceholder("Scanner le QR puis Entrée").fill(scan.data);
+  await page.getByPlaceholder("Scanner le QR puis Entrée").press("Enter");
+  await page
+    .getByRole("button", { name: "Confirmer l’entrée" })
+    .scrollIntoViewIfNeeded();
+  await capture("validation-entree");
+  await page.getByRole("button", { name: "Confirmer l’entrée" }).click();
+  await page.getByText("Entrée enregistrée").waitFor();
+  const modules = page.getByRole("navigation", {
+    name: "Modules du coworking",
+  });
+  const showSara = async () => {
+    await modules.getByRole("button", { name: "Membres", exact: true }).click();
+    await page.getByRole("button", { name: "Consulter · Sara Atlas" }).click();
+    await page
+      .getByRole("heading", { name: "Sara Atlas", exact: true })
+      .waitFor();
+  };
+  await showSara();
+  const presence = page.getByRole("region", { name: "Présence et carnet" });
+  const visits = page.getByRole("region", {
+    name: "Historique des entrées et sorties",
+  });
+  const counter = (name) =>
+    presence
+      .locator("dl > div")
+      .filter({ hasText: name })
+      .locator("dd")
+      .innerText();
+  assert.equal(await visits.getByText("En cours", { exact: true }).count(), 1);
+  assert.equal(await counter("Jours de présence"), "1 j");
+  assert.equal(await counter("Jours de carnet réglés"), "0 j");
+  assert.equal(await counter("Jours de carnet disponibles"), "9 j");
+  await page.getByRole("button", { name: "Retour aux membres" }).click();
+  assert.equal(
+    await page.getByRole("button", { name: "Consulter · Sara Atlas" }).count(),
+    1,
+  );
+
+  async function pointage(action, result) {
+    await modules
+      .getByRole("button", { name: "Pointage", exact: true })
+      .click();
+    const reader = page.getByPlaceholder("Scanner le QR puis Entrée");
+    await reader.fill(scan.data);
+    await reader.press("Enter");
+    await page.getByRole("button", { name: action }).click();
+    await page.getByText(result, { exact: true }).first().waitFor();
+  }
+  await pointage("Confirmer la sortie", "Sortie enregistrée");
+  await pointage("Confirmer l’entrée", "Entrée enregistrée");
+  await pointage("Confirmer la sortie", "Sortie enregistrée");
+  await showSara();
+  assert.equal(await visits.locator("li").count(), 2);
+  assert.equal(await visits.locator("time").count(), 4);
+  assert.equal(await counter("Jours de présence"), "1 j");
+  assert.equal(await counter("Jours débités du carnet"), "1 j");
+  assert.equal(await counter("Jours de carnet disponibles"), "9 j");
+  await png.waitFor();
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+    true,
+  );
+  await capture("fiche-membre-mobile");
+
+  await page.getByRole("button", { name: "Accueil", exact: true }).click();
+  await page.getByRole("button", { name: /Encaissé.*500 DH/ }).waitFor();
+  const cash = page.getByRole("button", { name: /Encaissé.*500 DH/ });
+  await cash.click();
+  await page
+    .getByRole("dialog", { name: "Encaissé" })
+    .getByText(/Sara Atlas/)
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("dialog", { name: "Encaissé" })
+    .waitFor({ state: "hidden" });
+  const period = page.getByRole("region", { name: "Période d’analyse" });
+  await period.getByRole("button", { name: "Aujourd’hui" }).click();
+  assert.equal(
+    await period
+      .getByRole("button", { name: "Aujourd’hui" })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  await period.getByRole("button", { name: "Mois précédent" }).click();
+  const days = period
+    .getByRole("group", { name: /Jours de/ })
+    .getByRole("button");
+  await days.nth(0).click();
+  await days.nth(6).click();
+  assert.equal(
+    (await period.getByLabel("Date de fin").inputValue()).slice(-2),
+    "07",
+  );
+  await period.getByRole("button", { name: "Appliquer" }).click();
+  await page.getByRole("button", { name: /Encaissé.*0 DH/ }).waitFor();
+  await period.getByRole("button", { name: "Ce mois" }).click();
+  await cash.waitFor();
+
+  await page.getByRole("button", { name: "Caisse", exact: true }).click();
+  let downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Facture PDF" }).click();
+  assert.match((await downloaded).suggestedFilename(), /F-.*pdf$/);
+  const workspace = await page.locator(".workspace select").inputValue();
+  const getState = await page.request.post(base + "/api/action", {
+    data: { op: "state", data: { w: workspace } },
+  });
+  const memberSale = (await getState.json()).sales.find(
+    (sale) => sale.customer === "Sara Atlas",
+  );
+  const settle = await page.request.post(base + "/api/action", {
+    data: {
+      op: "pay",
+      data: { w: workspace, id: memberSale.id, paid: 300, mode: "Espèces" },
+    },
+  });
+  assert.equal(settle.ok(), true);
+  await page.reload();
+  await showSara();
+  assert.equal(await counter("Jours de carnet réglés"), "10 j");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await capture("fiche-membre");
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page
+    .getByRole("button", { name: "Paramètres de l’espace", exact: true })
+    .click();
+  await settingsMenu
+    .getByRole("button", { name: /Équipe et habilitations/ })
+    .click();
+  await page
+    .getByRole("heading", { name: "Équipe et habilitations", exact: true })
+    .waitFor();
+  await page
+    .getByText("Invitez une autre personne pour gérer ses permissions.")
+    .waitFor();
+  const invitationForm = page
+    .locator("form")
+    .filter({ hasText: "Inviter un employé" });
+  await invitationForm
+    .getByLabel("Adresse e-mail")
+    .fill("equipe-" + Date.now() + "@example.org");
+  await invitationForm.getByRole("button", { name: "Enregistrer" }).click();
+  await invitationForm
+    .getByRole("status")
+    .filter({ hasText: /invitation\// })
+    .waitFor();
+  await capture("equipe");
+  await settingsMenu
+    .getByRole("button", { name: /Pointage et admissions/ })
+    .click();
+  const posterLink = page.getByRole("link", { name: "Aperçu", exact: true });
+  const originalLink = await posterLink.getAttribute("href");
+  await page
+    .getByRole("button", {
+      name: "Révoquer le lien et générer une nouvelle affiche",
+    })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirmer", exact: true })
+    .click();
+  await page.waitForFunction(
+    (old) => document.querySelector(".poster a")?.getAttribute("href") !== old,
+    originalLink,
+  );
+  const publicLink = await posterLink.getAttribute("href");
+  assert.ok(publicLink && publicLink !== originalLink);
+  const guest = await browser.newPage();
+  await guest.goto(base + publicLink);
+  await capture("affiche");
+  await guest.getByLabel("Prénom", { exact: true }).fill("Amine");
+  await guest.getByLabel("Nom", { exact: true }).fill("Test");
+  await guest.getByLabel("WhatsApp", { exact: true }).fill("0622222222");
+  await guest.getByRole("button", { name: "Déposer ma demande" }).click();
+  await guest.getByText("Demande reçue par la réception").waitFor();
+  await page.reload();
+  await page.getByRole("button", { name: "Admissions", exact: true }).click();
+  await page.getByRole("button", { name: "Confirmer", exact: true }).click();
+  await page.getByRole("link", { name: "Télécharger le PNG" }).waitFor();
+  await page.getByRole("button", { name: "Retour aux membres" }).click();
+  await page.getByRole("button", { name: "Consulter · Amine Test" }).waitFor();
+  await page.getByRole("button", { name: "Consulter · Sara Atlas" }).waitFor();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const newAdmission = await page.request.post(base + "/api/action", {
+    data: {
+      op: "admit",
+      data: { w: workspace, first: "Lina", last: "Rif", phone: "0633333333" },
+    },
+  });
+  const confirmed = await page.request.post(base + "/api/action", {
+    data: {
+      op: "confirm",
+      data: { w: workspace, id: (await newAdmission.json()).id },
+    },
+  });
+  assert.equal(confirmed.ok(), true);
+  await page.reload();
+  await page
+    .getByRole("navigation", { name: "Modules du coworking" })
+    .getByRole("button", { name: "Membres", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Consulter · Lina Rif" }).waitFor();
+  const grid = page.locator(".member-directory");
+  assert.equal(
+    await grid.evaluate(
+      (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+    ),
+    3,
+  );
+  await capture("annuaire-membres");
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(
+    await grid.evaluate(
+      (el) => getComputedStyle(el).gridTemplateColumns.split(" ").length,
+    ),
+    1,
+  );
+  await capture("annuaire-membres-mobile");
+  await page
+    .getByRole("searchbox", { name: "Rechercher un membre" })
+    .fill("Sara");
+  assert.equal(await grid.getByRole("article").count(), 1);
+  await page.getByRole("button", { name: "Carte QR · Sara Atlas" }).click();
+  await page
+    .getByRole("heading", { name: "Carte membre", exact: true })
+    .waitFor();
+  await png.waitFor();
+  assert.equal(
+    await page.evaluate(() => document.activeElement?.id),
+    "card-heading",
+  );
+  assert.equal(
+    await page
+      .getByRole("link", { name: "Appeler", exact: true })
+      .getAttribute("href"),
+    "tel:+212612345678",
+  );
+  await page.getByRole("button", { name: "Membre précédent" }).click();
+  await page.getByRole("heading", { name: "Lina Rif", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Membre suivant" }).click();
+  await page
+    .getByRole("heading", { name: "Sara Atlas", exact: true })
+    .waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "Membre suivant" }).isDisabled(),
+    true,
+  );
+  for (const [width, height] of [
+    [375, 812],
+    [390, 844],
+    [1024, 768],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      String(width),
+    );
+    if (width === 390 || width === 1440)
+      await capture(width === 390 ? "dossier-membre-mobile" : "dossier-membre");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await page.getByLabel("Menu du compte").click();
+  await page.getByRole("button", { name: "Déconnexion" }).click();
+  await page.getByLabel("Adresse e-mail").fill(email);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(updatedPassword);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+  await page.getByRole("button", { name: /Encaissé.*800 DH/ }).waitFor();
+  assert.equal(await page.locator(".workspace option").count(), 1);
+  const inviteMail = "agent-" + Date.now() + "@example.org";
+  const invite = await page.request.post(base + "/api/action", {
+    data: {
+      op: "invite",
+      data: {
+        w: await page.locator(".workspace select").inputValue(),
+        role: "reception",
+        email: inviteMail,
+      },
+    },
+  });
+  const agent = await browser.newPage();
+  await agent.goto(base + "/invitation/" + (await invite.json()).token);
+  await agent.getByLabel("Nom complet").fill("Agent Atlas");
+  await agent.getByLabel("Adresse e-mail").fill(inviteMail);
+  await agent
+    .getByLabel("Mot de passe", { exact: true })
+    .fill("Agent-atlas-2026");
+  await agent
+    .getByLabel("Confirmation du mot de passe")
+    .fill("Agent-atlas-2026");
+  await agent.getByRole("button", { name: "Créer mon compte" }).click();
+  await agent
+    .getByRole("heading", { name: "Pointage", exact: true })
+    .waitFor({ timeout: 9000 });
+  assert.equal(await agent.locator(".workspace option").count(), 1);
+  assert.equal(
+    await agent.locator(".workspace select").inputValue(),
+    await page.locator(".workspace select").inputValue(),
+  );
+  assert.equal(
+    await agent
+      .getByRole("button", { name: "Paramètres de l’espace", exact: true })
+      .count(),
+    0,
+  );
+  await guest.goto(base + "/connexion");
+  await guest.getByLabel("Adresse e-mail").fill("admin@pilot.test");
+  await guest
+    .getByLabel("Mot de passe", { exact: true })
+    .fill("Atlas-Pilot-2026");
+  await guest.getByRole("button", { name: "Se connecter" }).click();
+  await guest
+    .getByRole("heading", { name: "Administration plateforme" })
+    .waitFor();
+  console.log(
+    "Parcours navigateur validé : inscription, configuration, admission, PNG, vente, pointage, KPI.",
+  );
+} finally {
+  await browser.close();
+}

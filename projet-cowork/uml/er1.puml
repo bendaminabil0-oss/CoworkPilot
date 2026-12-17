@@ -1,0 +1,54 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+entity "forms" as forms {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  slug
+  fields
+  revoked
+}
+entity "admissions" as admissions {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  form_id
+  first_name
+  last_name
+  phone
+  email
+  state
+  member_id
+  reason
+  opt_in
+  submitted_at
+}
+entity "members" as members {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  first_name
+  last_name
+  phone
+  email
+  group_name
+  opt_in
+  state
+}
+entity "cards" as cards {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  member_id
+  digest
+  secret_ref
+  revoked
+}
+forms |o--o{ admissions : form_id
+members |o--o{ admissions : member_id
+members ||--o{ cards : member_id
+@enduml

@@ -1,0 +1,76 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+entity "sales" as sales {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  member_id
+  customer
+  sold_at
+}
+entity "lines" as lines {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  sale_id
+  label
+  service
+  qty
+  unit_price
+}
+entity "payments" as payments {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  sale_id
+  amount
+  mode
+  happened
+  reverses
+}
+entity "credits" as credits {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  line_id
+  amount
+  reason
+  issued
+}
+entity "invoices" as invoices {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  sale_id
+  payment_id
+  kind
+  number
+  snapshot
+  object_key
+  issued
+}
+entity "expenses" as expenses {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  category
+  amount
+  incurred
+  paid_at
+  method
+  proof
+  state
+}
+entity members <<référence>>
+members |o--o{ sales : member_id
+sales ||--o{ lines : sale_id
+sales ||--o{ payments : sale_id
+payments |o--o{ payments : reverses
+lines ||--o{ credits : line_id
+sales ||--o{ invoices : sale_id
+payments |o--o{ invoices : payment_id
+@enduml

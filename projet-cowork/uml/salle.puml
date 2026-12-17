@@ -1,0 +1,22 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+actor Agent
+participant Calendrier
+participant API
+database PostgreSQL
+Agent -> Calendrier : Salle, heure, contact et acompte
+Calendrier -> API : Confirmer et encaisser (clé)
+API -> PostgreSQL : Vérifier horaires, capacité et tarif
+API -> PostgreSQL : Confirmer plage, créer vente et paiement
+alt chevauchement
+ PostgreSQL --> API : Annulation transactionnelle
+ API --> Calendrier : Conflit, recharger
+else disponible
+ PostgreSQL --> API : Commit
+ API --> Calendrier : Réservation, reçu et reste dû
+end
+@enduml

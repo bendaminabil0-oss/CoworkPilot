@@ -1,0 +1,26 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+package "Terminaux • zone non fiable" {
+[Web React] as Web
+[Mobile Expo] as Mob
+}
+package "Supabase • contrôle serveur" {
+[Auth] as Auth
+[Edge Functions] as Edge
+database "PostgreSQL / RLS" as DB
+[Storage privé] as Store
+}
+cloud "WhatsApp Business / Wallet" as Ext
+Web --> Auth : HTTPS
+Mob --> Auth : HTTPS
+Web --> Edge : HTTPS + JWT ou route publique
+Mob --> Edge : HTTPS + JWT
+Edge --> DB : RPC transactionnelle
+Edge --> Store : PDF, logos, justificatifs
+Edge --> Ext : HTTPS signé
+Ext --> Edge : notifications authentifiées
+@enduml

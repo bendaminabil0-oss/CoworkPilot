@@ -1,0 +1,12 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+[*] --> Brouillon
+Brouillon --> Confirmée : plage disponible
+Confirmée --> Annulée : régulariser
+Brouillon --> Annulée
+Confirmée --> Terminée : clôturer
+@enduml

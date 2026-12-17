@@ -1,0 +1,22 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+left to right direction
+actor Visiteur
+actor Membre
+actor Réception
+actor Gérant
+actor "Super Admin" as SA
+Gérant --|> Réception
+Visiteur --> (Déposer une demande)
+Membre --> (Consulter sa carte)
+Réception --> (Admettre et pointer)
+Réception --> (Réserver et encaisser)
+Gérant --> (Paramétrer et inviter)
+Gérant --> (Suivre les finances et communiquer)
+SA --> (Administrer les contrats SaaS)
+SA --> (Consulter les agrégats)
+@enduml

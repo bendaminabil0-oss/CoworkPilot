@@ -1,0 +1,343 @@
+body .pilot-console.settings-space {
+  --settings-gutter: clamp(16px, 3.1vw, 60px);
+  padding: 0 0 56px;
+}
+
+.pilot-console .settings-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(12px, 2vw, 30px);
+  min-height: 74px;
+  padding: 11px var(--settings-gutter);
+  border-bottom: 1px solid var(--rose-line);
+  background: var(--rose-surface);
+}
+
+.settings-brand,
+.settings-identity,
+.settings-menu-heading,
+.settings-section-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+}
+
+.settings-brand {
+  color: var(--dark-red);
+  font-size: 19px;
+  letter-spacing: -0.035em;
+}
+
+.settings-identity {
+  color: var(--rose-muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.settings-identity > span:last-child {
+  max-width: min(20vw, 200px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-avatar {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  flex: none;
+  border-radius: 12px 12px 12px 5px;
+  color: white;
+  background: var(--dark-red);
+}
+
+body .pilot-console .settings-back {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--rose-line);
+  background: var(--rose-soft);
+  color: var(--dark-red);
+  font-size: 13px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: minmax(232px, 20%) minmax(0, 1fr);
+  gap: clamp(18px, 2.6vw, 48px);
+  align-items: start;
+  max-width: 1920px;
+  margin-inline: auto;
+  padding: clamp(22px, 2.6vw, 45px) var(--settings-gutter) 0;
+}
+
+.settings-menu {
+  position: sticky;
+  top: 16px;
+  padding: 14px;
+  border: 1px solid var(--rose-line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  background: var(--rose-surface);
+}
+
+.settings-menu-heading {
+  padding: 8px 9px 15px;
+  border-bottom: 1px solid var(--rose-line);
+}
+
+.settings-menu-heading svg {
+  color: var(--brick-red);
+  flex: none;
+}
+
+.settings-menu-heading strong {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+
+.settings-menu-heading p,
+.settings-section-heading p {
+  color: var(--rose-muted);
+  margin: 2px 0 0;
+}
+
+.settings-menu-heading p {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.settings-menu nav {
+  display: grid;
+  gap: 5px;
+  margin-block: 12px;
+}
+
+body .pilot-console .settings-menu nav button {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--rose-ink);
+  text-align: left;
+}
+
+.settings-menu nav button svg {
+  flex: none;
+  color: var(--brick-red);
+}
+
+.settings-menu nav button strong,
+.settings-menu nav button small {
+  display: block;
+  line-height: 1.35;
+}
+
+.settings-menu nav button strong {
+  font-size: 14px;
+}
+.settings-menu nav button small {
+  color: var(--rose-muted);
+  font-size: 12px;
+}
+
+body .pilot-console .settings-menu nav button[aria-current] {
+  border-color: var(--rose-red);
+  background: var(--rose-soft);
+  color: var(--dark-red);
+  box-shadow: inset 3px 0 var(--brick-red);
+}
+
+.settings-menu .settings-back {
+  display: flex;
+  width: 100%;
+}
+
+.settings-section {
+  min-width: 0;
+}
+
+.settings-section-heading {
+  gap: 15px;
+  padding-block: 4px 16px;
+}
+
+.settings-section-heading > span {
+  display: grid;
+  place-items: center;
+  width: 53px;
+  height: 53px;
+  flex: none;
+  border-radius: 16px 16px 16px 6px;
+  background: var(--dark-red);
+  color: white;
+}
+
+.pilot-console .settings-section-heading h1 {
+  margin: 0;
+  font-size: clamp(22px, 2.8vw, 37px);
+  line-height: 1.12;
+  font-weight: 745;
+}
+
+.settings-section-heading h1:focus {
+  outline: none;
+}
+
+.settings-section-body {
+  display: grid;
+  gap: 13px;
+}
+
+.settings-section-body > form {
+  margin: 0;
+}
+
+.settings-section-body .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+}
+
+.settings-section-body form h3,
+.settings-panel h2 {
+  margin: 0 0 10px;
+  color: var(--rose-ink);
+  font-size: 17px;
+}
+
+.settings-panel {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 25px);
+  border: 1px solid var(--rose-line);
+  border-radius: var(--radius);
+  background: var(--rose-surface);
+  box-shadow: var(--shadow);
+}
+
+.settings-panel p {
+  margin-block: 4px 12px;
+  color: var(--rose-muted);
+}
+
+.settings-logo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.settings-logo > img,
+.settings-logo-initial {
+  width: 61px;
+  height: 61px;
+  flex: none;
+  border: 1px solid var(--rose-line);
+  border-radius: 14px;
+}
+
+.settings-logo > img {
+  padding: 3px;
+  object-fit: contain;
+  background: white;
+}
+
+.settings-logo-initial {
+  display: grid;
+  place-items: center;
+  background: var(--rose-soft);
+  color: var(--dark-red);
+  font-size: 24px;
+  font-weight: 760;
+}
+
+.settings-logo > div {
+  min-width: 0;
+}
+.settings-logo input {
+  width: 100%;
+}
+
+.settings-subscriptions {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.settings-subscriptions > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 11px 12px;
+  border-radius: 9px;
+  background: var(--rose-soft);
+}
+
+.settings-subscriptions dt {
+  color: var(--dark-red);
+  font-weight: 700;
+}
+.settings-subscriptions dd {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .pilot-console .settings-header {
+    gap: 8px;
+    min-height: 60px;
+  }
+  .settings-brand {
+    justify-content: center;
+    font-size: 16px;
+    gap: 5px;
+  }
+  .settings-brand svg,
+  .settings-identity > span:last-child {
+    display: none;
+  }
+  body .pilot-console .settings-header .settings-back {
+    min-width: 44px;
+  }
+  .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-menu {
+    position: static;
+    padding: 9px;
+  }
+  .settings-menu-heading {
+    padding: 4px 5px 9px;
+  }
+  .settings-menu nav {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    margin: 7px 0 0;
+    padding: 3px;
+  }
+  body .pilot-console .settings-menu nav button {
+    min-height: 44px;
+    flex: none;
+  }
+  .settings-menu nav button small,
+  .settings-menu .settings-back {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  body .pilot-console .settings-header .settings-back {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .settings-section-heading {
+    align-items: flex-start;
+  }
+  .settings-section-heading p {
+    font-size: 13px;
+  }
+}

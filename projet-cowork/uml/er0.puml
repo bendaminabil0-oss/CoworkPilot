@@ -1,0 +1,72 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+entity "spaces" as spaces {
+  * id : uuid
+  --
+  creation_key
+  name
+  logo
+  state
+}
+entity "identities" as identities {
+  * id : uuid
+  --
+  display_name
+}
+entity "staff" as staff {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  user_id
+  role
+}
+entity "settings" as settings {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  config
+}
+entity "saas_plans" as saas_plans {
+  * id : uuid
+  --
+  name
+  price
+  limits
+}
+entity "subscriptions" as subscriptions {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  plan_id
+  state
+  starts
+  ends
+}
+entity "saas_bills" as saas_bills {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  subscription_id
+  amount
+  due
+  paid_at
+}
+entity "audit" as audit {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  actor
+  action
+  target
+  detail
+  happened
+}
+identities ||--o{ staff : user_id
+saas_plans ||--o{ subscriptions : plan_id
+subscriptions ||--o{ saas_bills : subscription_id
+identities |o--o{ audit : actor
+@enduml

@@ -1,0 +1,631 @@
+/* Gestion quotidienne */
+body .pilot-console {
+  --ink: var(--rose-ink);
+  --navy: var(--ink);
+  --muted: var(--rose-muted);
+  --line: var(--rose-line);
+  --paper: var(--rose-paper);
+  --action: var(--brick-red);
+  --copper: var(--brick-red);
+  --royal: var(--copper);
+  --plum: var(--dark-red);
+  --warm: var(--rose-soft);
+  --shadow: 0 7px 22px #78432c08;
+  --console-gap: clamp(16px, 2vw, 30px);
+  --console-rail: 72px;
+  --console-edge: clamp(18px, 2vw, 32px);
+  --radius: 18px;
+  min-height: 100dvh;
+  max-width: none;
+  padding: var(--console-edge) var(--console-edge) 64px
+    calc(var(--console-rail) + var(--console-gap) + var(--console-edge));
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.pilot-console :focus-visible {
+  outline-color: var(--copper);
+}
+
+.pilot-console .console-rail {
+  position: fixed;
+  z-index: 10;
+  inset: var(--console-edge) auto var(--console-edge) var(--console-edge);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--console-rail);
+  gap: 15px;
+  padding: 12px 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dark-salmon) transparent;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--rose-surface);
+  box-shadow: var(--shadow);
+}
+
+.console-rail-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px 16px 16px 6px;
+  background: var(--plum);
+  color: white;
+}
+
+.console-rail-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+body
+  .pilot-console
+  :is(.console-rail button, .console-tool, .period-arrows button) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--plum);
+  background: var(--rose-paper);
+}
+
+body .pilot-console .console-rail button[aria-current] {
+  border-color: var(--plum);
+  background: var(--plum);
+  color: white;
+}
+
+.console-rail button[data-module="Pointage"],
+.console-rail button[data-module="Caisse"] {
+  margin-top: 9px;
+}
+
+.console-rail button[data-module="Pointage"]::before,
+.console-rail button[data-module="Caisse"]::before {
+  position: absolute;
+  top: -10px;
+  left: 8px;
+  right: 8px;
+  height: 1px;
+  background: var(--line);
+  content: "";
+}
+
+.pilot-console .console-navbar {
+  position: sticky;
+  z-index: 9;
+  top: 10px;
+  display: flex;
+  min-height: 66px;
+  gap: 12px;
+  padding: 10px 16px 10px 20px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--rose-surface);
+  box-shadow: var(--shadow);
+}
+
+.console-brand,
+.console-navbar-tools,
+.console-profile summary,
+.period-heading,
+.period-arrows {
+  display: flex;
+  align-items: center;
+}
+
+.console-brand {
+  gap: 10px;
+  color: var(--plum);
+  white-space: nowrap;
+  letter-spacing: -0.05em;
+  font-size: clamp(19px, 2vw, 29px);
+  font-weight: 690;
+}
+
+.console-brand svg {
+  color: var(--copper);
+}
+.console-brand strong {
+  color: var(--copper);
+  font-weight: 780;
+}
+.console-navbar-tools {
+  gap: 8px;
+}
+
+.console-notification {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  padding: 0 3px;
+  border-radius: 99px;
+  background: var(--copper);
+  color: white;
+  font-size: 9px;
+}
+
+.pilot-console .console-profile {
+  position: relative;
+  margin: 0;
+}
+.console-profile summary {
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 9px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fff9f4;
+  list-style: none;
+}
+.console-profile summary::-webkit-details-marker {
+  display: none;
+}
+.pilot-console .console-profile .console-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--plum);
+  color: white;
+  font-size: 12px;
+}
+.pilot-console .console-profile .console-account-label {
+  display: grid;
+  line-height: 1.3;
+  min-width: 0;
+  max-width: 160px;
+}
+.console-account-label strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.console-account-panel small,
+.console-account-label small {
+  display: block;
+  color: var(--muted);
+}
+.console-account-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(270px, calc(100vw - 32px));
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--rose-surface);
+  box-shadow: 0 12px 26px #43323d24;
+}
+.pilot-console .console-account-panel select {
+  max-width: 100%;
+  width: 100%;
+  margin-top: 4px;
+}
+body .pilot-console .console-account-panel button {
+  justify-content: flex-start;
+  padding-inline: 9px;
+  background: var(--warm);
+  color: var(--copper);
+}
+
+.console-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin: 24px 0 14px;
+}
+.pilot-console .console-heading h1 {
+  margin: 0;
+  font-size: clamp(24px, 2.2vw, 34px);
+  font-weight: 740;
+}
+.console-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dashboard-period {
+  min-width: 0;
+  padding: clamp(14px, 1.7vw, 25px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(
+    115deg,
+    var(--rose-surface) 30%,
+    var(--rose-soft) 120%
+  );
+  box-shadow: var(--shadow);
+}
+
+.period-top,
+.period-calendar-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.period-top {
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.period-heading {
+  gap: 11px;
+}
+.period-symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  color: var(--copper);
+  background: var(--rose-tint);
+}
+.pilot-console .period-heading h2 {
+  margin: 0 0 1px;
+  font-size: 18px;
+}
+.period-heading p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.period-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+body .pilot-console .period-presets button {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--rose-surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+body .pilot-console .period-presets button[aria-pressed="true"] {
+  border-color: var(--rose-red);
+  background: var(--rose-tint);
+  color: var(--copper);
+}
+
+.period-calendar {
+  margin: 14px 0 16px;
+}
+.period-calendar-heading {
+  margin-bottom: 8px;
+}
+.period-calendar-heading strong {
+  font-size: 13px;
+  text-transform: capitalize;
+}
+.period-calendar-heading small {
+  margin-left: 9px;
+  color: var(--muted);
+}
+.period-arrows {
+  gap: 5px;
+}
+body .pilot-console .period-arrows button {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border-radius: 9px;
+}
+.period-days {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--rose-surface);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rose-red) transparent;
+}
+body .pilot-console .period-days button {
+  flex: 1 0 34px;
+  min-height: 38px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--rose-paper);
+  color: var(--ink);
+  font-size: 13px;
+}
+body .pilot-console .period-days button[aria-pressed="true"] {
+  background: var(--rose-tint);
+  color: var(--dark-red);
+}
+body .pilot-console .period-days button[data-boundary="true"] {
+  background: var(--copper);
+  color: white;
+}
+body .pilot-console .period-days button:focus-visible {
+  outline-offset: -2px;
+}
+
+body .pilot-console .period-custom {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.pilot-console .period-custom label {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 12px;
+}
+.pilot-console .period-custom input {
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  border-color: var(--rose-line);
+  background: var(--rose-surface);
+}
+.pilot-console .period-custom button {
+  min-height: 44px;
+}
+.period-custom p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.dashboard-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1.25vw, 20px);
+  margin: clamp(18px, 2vw, 28px) 0;
+}
+
+body .pilot-console .dashboard-kpi {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr;
+  gap: 7px 8px;
+  align-items: center;
+  min-width: 0;
+  min-height: 114px;
+  padding: clamp(12px, 1.4vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--rose-surface);
+  color: var(--ink);
+  text-align: start;
+  box-shadow: var(--shadow);
+}
+body .pilot-console .dashboard-kpi[data-accent="true"] {
+  background: linear-gradient(
+    135deg,
+    var(--rose-surface) 35%,
+    var(--rose-soft) 100%
+  );
+}
+.dashboard-kpi .kpi-label {
+  color: var(--muted);
+  font-size: clamp(10px, 0.83vw, 13px);
+  font-weight: 730;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.35;
+}
+.dashboard-kpi strong {
+  grid-column: 1 / -1;
+  align-self: end;
+  font-size: clamp(23px, 2.45vw, 43px);
+  line-height: 1.06;
+  font-weight: 760;
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+}
+.dashboard-kpi[data-accent="true"] strong {
+  color: var(--copper);
+}
+.kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--rose-soft);
+  color: var(--plum);
+}
+.dashboard-kpi[data-accent="true"] .kpi-icon {
+  background: var(--rose-tint);
+  color: var(--copper);
+}
+
+.pilot-console .trendGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.pilot-console .trendGrid section {
+  background: var(--rose-surface);
+}
+.pilot-console .trendGrid section > p {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--rose-soft);
+}
+.dashboard-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+}
+body .pilot-console .dashboard-secondary button {
+  background: var(--rose-surface);
+  color: var(--plum);
+  border: 1px solid var(--line);
+  padding-inline: 12px;
+}
+.pilot-console .dashboard-breakdown p {
+  margin-block: 8px;
+}
+.pilot-console .dashboard-breakdown {
+  max-height: 78dvh;
+}
+.pilot-console .dashboard-breakdown h2 {
+  margin-top: 0;
+}
+.pilot-console .dashboard-breakdown button {
+  margin-top: 10px;
+}
+
+body .pilot-console :where(button, .btn.dark) {
+  background: var(--copper);
+}
+body .pilot-console .console-login {
+  color: var(--copper);
+}
+body .pilot-console .ledger th {
+  background: var(--rose-soft);
+}
+
+@media (max-width: 900px) {
+  .pilot-console .dashboard-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  body .pilot-console {
+    padding: 10px 12px 36px;
+  }
+  .pilot-console .console-navbar {
+    position: static;
+    min-height: 0;
+    padding: 8px 10px;
+    border-radius: 16px;
+  }
+  .console-brand {
+    gap: 5px;
+  }
+  .console-brand svg {
+    width: 19px;
+  }
+  .console-navbar-tools {
+    gap: 5px;
+  }
+  .pilot-console .console-profile .console-account-label,
+  .pilot-console .console-rail-mark {
+    display: none;
+  }
+  .console-profile summary {
+    gap: 3px;
+    padding-right: 5px;
+  }
+  .pilot-console .console-rail {
+    position: static;
+    flex-direction: row;
+    width: auto;
+    padding: 6px;
+    margin-top: 8px;
+    border-radius: 14px;
+  }
+  .console-rail-links {
+    flex-direction: row;
+    gap: 6px;
+  }
+  .console-rail button[data-module] {
+    margin: 0;
+  }
+  .console-rail button[data-module]::before {
+    display: none;
+  }
+  .console-heading {
+    margin-top: 16px;
+  }
+  .console-heading p {
+    font-size: 12px;
+  }
+  body .pilot-console .period-presets button {
+    min-height: 44px;
+  }
+  body .pilot-console .period-arrows button {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  body .pilot-console .period-days button {
+    flex-basis: 44px;
+    min-height: 44px;
+  }
+  .period-calendar-heading small {
+    display: block;
+    margin: 1px 0 0;
+  }
+  body .pilot-console .period-custom {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .period-custom button {
+    grid-column: 1 / -1;
+  }
+  body .pilot-console .dashboard-kpi {
+    min-height: 98px;
+  }
+  .pilot-console .trendGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.console-rail-links button span {
+  display: none;
+}
+.pilot-console form:focus-within {
+  border-color: var(--rose-red);
+}
+body .pilot-console a:not(.btn, .feature) {
+  color: var(--copper);
+}
+.pilot-console .chartPanel .cashTrack {
+  background: var(--rose-tint);
+}
+.pilot-console .chartPanel .cashTrack div {
+  background: var(--copper);
+}
+.pilot-console .serviceRow progress {
+  accent-color: var(--copper);
+}
+@media (max-width: 700px) {
+  body .pilot-console .console-rail button {
+    display: flex;
+    flex-direction: column;
+    width: 76px;
+    height: 52px;
+    gap: 3px;
+    border-radius: 10px;
+  }
+  .console-rail-links button span {
+    display: block;
+    font-size: 10px;
+    line-height: 1;
+  }
+}

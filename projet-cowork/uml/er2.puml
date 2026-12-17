@@ -1,0 +1,56 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+entity "plans" as plans {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  label
+  kind
+  price
+  days
+  hours
+}
+entity "passes" as passes {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  member_id
+  plan_id
+  line_id
+  starts
+  ends
+  state
+  granted_days
+  granted_hours
+}
+entity "daily_uses" as daily_uses {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  pass_id
+  member_id
+  local_day
+}
+entity "visits" as visits {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  member_id
+  pass_id
+  entered
+  exited
+}
+entity lines <<référence>>
+entity members <<référence>>
+members ||--o{ passes : member_id
+plans ||--o{ passes : plan_id
+lines ||--o{ passes : line_id
+passes ||--o{ daily_uses : pass_id
+members ||--o{ daily_uses : member_id
+members ||--o{ visits : member_id
+passes ||--o{ visits : pass_id
+@enduml

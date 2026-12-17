@@ -1,0 +1,13 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+[*] --> Attente
+Attente --> Actif : activation et début atteint
+Actif --> Expiré : fin dépassée
+Actif --> Épuisé : dernier jour consommé¹
+Actif --> Révoqué : décision motivée
+Attente --> Révoqué
+@enduml

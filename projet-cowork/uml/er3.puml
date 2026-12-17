@@ -1,0 +1,48 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+entity "rooms" as rooms {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  label
+  capacity
+  hourly_price
+  schedule
+}
+entity "bookings" as bookings {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  room_id
+  member_id
+  contact
+  phone
+  participants
+  starts
+  ends
+  state
+  notes
+  line_id
+}
+entity "hour_moves" as hour_moves {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  booking_id
+  pass_id
+  delta
+  happened
+}
+entity lines <<référence>>
+entity members <<référence>>
+entity passes <<référence>>
+rooms ||--o{ bookings : room_id
+members |o--o{ bookings : member_id
+lines |o--o{ bookings : line_id
+bookings ||--o{ hour_moves : booking_id
+passes ||--o{ hour_moves : pass_id
+@enduml

@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+entity "announcements" as announcements {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  body
+  audience
+  mode
+  state
+}
+entity "recipients" as recipients {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  announcement_id
+  member_id
+  state
+  provider_id
+  updated
+}
+entity "commands" as commands {
+  * id : uuid
+  * workspace_id : uuid
+  --
+  request_key
+  operation
+  actor
+  payload_hash
+  result
+}
+entity identities <<référence>>
+entity members <<référence>>
+announcements ||--o{ recipients : announcement_id
+members ||--o{ recipients : member_id
+identities ||--o{ commands : actor
+@enduml

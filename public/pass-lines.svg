@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" fill="none" stroke="#fff" stroke-width=".65" stroke-opacity=".3">
+  <defs>
+    <path id="arc" d="M94 245C242 121 114 57 270-44"/>
+    <g id="bundle">
+      <use href="#arc"/>
+      <use href="#arc" x="5"/>
+      <use href="#arc" x="10"/>
+      <use href="#arc" x="15"/>
+      <use href="#arc" x="20"/>
+    </g>
+  </defs>
+  <use href="#bundle" transform="rotate(-12 194 92)"/>
+  <use href="#bundle" transform="translate(24 -6) rotate(-12 194 92)"/>
+  <use href="#bundle" transform="translate(48 -12) rotate(-12 194 92)"/>
+  <use href="#bundle" transform="translate(72 -18) rotate(-12 194 92)"/>
+  <use href="#bundle" transform="translate(96 -24) rotate(-12 194 92)"/>
+  <use href="#bundle" transform="translate(120 -30) rotate(-12 194 92)"/>
+</svg>

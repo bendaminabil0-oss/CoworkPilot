@@ -1,0 +1,251 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage{tikz,needspace,titlesec,caption,placeins}
+\usepackage{fontspec}
+\setmainfont{Latin Modern Roman}
+\usepackage[french]{babel}
+\usepackage{graphicx,xcolor,booktabs,longtable,array,fancyhdr,hyperref,xurl}
+\definecolor{marine}{HTML}{154950}
+\hypersetup{colorlinks=true,linkcolor=marine,urlcolor=marine,pdftitle={Cowork Pilot — Cahier des charges}}
+\pagestyle{fancy}\fancyhf{}\lhead{\small COWORK PILOT}\rhead{\small Spécification produit • 1.1}\cfoot{\thepage}\setlength{\headheight}{15pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\setcounter{tocdepth}{1}\emergencystretch=3em
+\newcommand{\req}[2]{\subsection{#1 • #2}}
+\newcommand{\fig}[3]{\begin{figure}[htbp]\centering\includegraphics[width=#3\linewidth,height=.74\textheight,keepaspectratio]{figures/#1.pdf}\caption{#2}\label{fig:#1}\end{figure}}
+\newcommand{\chap}[1]{\Needspace{6\baselineskip}\section{#1}}
+\titleformat{\section}{\Large\sffamily\bfseries\color{marine}}{\thesection}{.65em}{}
+\titleformat{\subsection}{\large\sffamily\bfseries}{\thesubsection}{.6em}{}
+\captionsetup{font=small,labelfont=bf}
+\setcounter{topnumber}{4}\setcounter{bottomnumber}{3}\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{.88}\renewcommand{\bottomfraction}{.62}\renewcommand{\textfraction}{.10}
+\raggedbottom
+\begin{document}
+\begin{titlepage}\color{marine}\vspace*{24mm}{\large SPÉCIFICATION FONCTIONNELLE ET TECHNIQUE}\par\vspace{12mm}{\fontsize{49}{54}\selectfont Cowork Pilot}\par\vspace{4mm}{\LARGE Cahier des charges}\par\vspace{12mm}\rule{\linewidth}{1pt}\par\vspace{7mm}{\Large Plateforme multi-coworking pour le marché marocain}\par\vfill
+Version 1.1 \quad / \quad 16 décembre 2026\par
+Document de validation métier et d’estimation technique\par
+Destinataires : exploitants, responsables produit et équipe de réalisation
+\end{titlepage}\setcounter{page}{2}
+\tableofcontents
+\medskip\textbf{Pour le gérant.} Commencer par le \hyperref[site]{parcours public}, suivre Sara de l’admission à la caisse, puis arbitrer les \hyperref[choix]{décisions commerciales et métier}.
+\par\textbf{Pour l’équipe de réalisation.} Partir de la \hyperref[recette]{matrice de recette}, retrouver les règles F01 à F18 et consulter les \hyperref[modele]{relations et contraintes PostgreSQL}.
+\clearpage
+\chap{Résumé exécutif et périmètre}
+À l’accueil, trois questions doivent recevoir des réponses distinctes : qui se présente, quel droit lui permet d’entrer aujourd’hui et combien doit-il encore au coworking ? Le dossier membre conserve l’identité. Une carte révocable permet de retrouver ce dossier. À chaque entrée, le serveur évalue les droits achetés et enregistre la consommation. Le gérant rapproche séparément les ventes, les paiements et les dépenses.
+
+Les situations suivantes sont des hypothèses de travail à vérifier en démonstration avec chaque exploitant. Une demande reçue par téléphone peut se perdre parmi les messages ; la file Admissions permet de connaître son issue. Un agent qui consulte un ancien carnet peut ignorer une visite enregistrée sur un autre poste ; la validation centrale fournit le crédit courant. Deux agents peuvent promettre la même salle ; le calendrier confirme un seul créneau. Une relance générale peut toucher un membre qui a refusé les annonces ; le ciblage respecte la préférence au moment de l’envoi.
+
+Le produit couvre les cinq surfaces, de l’inscription publique à l’exploitation multi-espace, y compris les deux Wallet, les campagnes officielles et le suivi financier. Une vente de carnet relève du contrat entre le membre et son coworking. L’abonnement permettant à ce coworking d’utiliser le logiciel relève du contrat SaaS avec la plateforme. Chaque circuit possède ses tarifs, son échéancier et ses pièces.
+\textbf{Une journée avec Sara.} Le matin, Sara s’inscrit au moyen de l’affiche. La réception confirme le dossier, lui remet sa carte et encaisse une partie de son carnet. Dans l’après-midi, elle revient : l’agent doit pouvoir lui ouvrir sans débiter une seconde journée. Le gérant retrouve la somme à relancer en ouvrant le détail de la vente. Les montants et les personnes de ce scénario sont illustratifs.
+\input{public}
+\chap{Acteurs, espaces et habilitations}
+\req{F01}{Ouvrir et configurer un espace}
+Dans le parcours assisté, le Super Admin crée le compte, choisit l’offre et la fin d’essai, puis invite le premier gérant. Celui-ci confirme son identité, nomme l’espace, dépose son logo, configure horaires, tarifs et règles d’accès, teste la réception et publie l’affiche. Une invitation nominative contient un lien à usage unique et une échéance ; son acceptation lie l’identité authentifiée au rôle invité. Révoquer l’invitation ou retirer un employé rend ses opérations suivantes impossibles dans cet espace. Une identité peut appartenir à plusieurs espaces. Afficher le nom actif en permanence ; changer d’espace vide recherche, panier, caches et scan en cours.
+
+Le visiteur peut soumettre une demande. Le membre peut présenter ou enregistrer sa carte et demander une réservation à la réception. L’agent instruit les admissions, retrouve les membres, vend, encaisse, pointe et réserve. Le gérant hérite de ces opérations et peut corriger, rembourser, consulter les agrégats financiers, gérer charges, campagnes, paramètres et équipe. Le Super Admin gère les comptes et contrats SaaS et lit les volumes agrégés d’utilisation (membres actifs, visites, réservations par période). Un accès de support à un dossier nécessite ticket, accord du gérant, périmètre nominatif, lecture temporaire, expiration automatique et audit consultable. La figure~\ref{fig:acteurs} résume les permissions.
+\begin{longtable}{@{}p{.20\linewidth}p{.37\linewidth}p{.36\linewidth}@{}}
+\toprule Rôle & Actions autorisées & Périmètre de lecture\\\midrule\endhead
+Super Admin & Comptes, demandes de démo, contrats, suspension & Agrégats et factures SaaS ; support opérationnel temporaire selon accord.\\
+Gérant & Équipe, tarifs, corrections, campagnes, charges et opérations d’accueil & Dossiers et finances de ses espaces habilités.\\
+Réception & Admissions, carte, vente, paiement, pointage et réservation & Dossiers et soldes utiles au poste actif.\\
+Membre & Présenter, télécharger ou ajouter sa carte au Wallet & Sa carte via un lien personnel révocable.\\
+Visiteur & Déposer une demande et consulter l’accusé & Formulaire de l’établissement et données de sa saisie.\\\bottomrule
+\end{longtable}
+\fig{acteurs}{Acteurs et principales opérations autorisées.}{.72}
+\chap{Admissions et cartes personnelles}
+\req{F02}{Recueillir et instruire une admission}
+Sara scanne l’affiche du hall : l’accueil reçoit son dossier dans la file à vérifier. Le QR de l’affiche encode une URL HTTPS contenant le slug aléatoire du formulaire. Ouvrir ce lien affiche nom, logo et formulaire de l’espace. Le visiteur renseigne prénom, nom, WhatsApp, et e-mail selon le paramètre de l’espace. Indiquer les champs obligatoires et séparer le choix de recevoir des annonces. Contrôler les données côté serveur, conserver le choix, accuser réception sans divulguer les dossiers existants. En accueil, « Nouvelle admission » ouvre les mêmes champs puis la confirmation sur la même page. Le mode manuel conserve la provenance par absence de formulaire lié.
+
+À la confirmation, normaliser le téléphone en E.164 avec pays explicite, Maroc proposé par défaut. Rejeter les numéros impossibles. Rechercher exactement cette valeur dans l’espace actif, afficher les candidats et comparer noms et coordonnées. Même personne : rattacher au dossier, faire valider les corrections. Numéro familial : permettre une nouvelle fiche après distinction explicite et motif. Une demande redondante peut être clôturée « Doublon » avec référence au dossier. Un refus requiert un motif. Aucun rapprochement automatique sur le seul numéro. Refaire la recherche sous verrou par espace et numéro pour deux demandes concurrentes ; présenter les nouveaux candidats avant de créer. Les parcours et échanges figurent en~\ref{fig:admission} et~\ref{fig:emission}.
+
+\req{F03}{Émettre et retrouver la carte}
+Après confirmation, afficher « Envoyer sur WhatsApp », « Télécharger le PNG » et « Voir la fiche membre ». Le PNG et la page de carte portent nom du membre, nom et logo du coworking et QR personnel. Ce QR contient un jeton opaque aléatoire distinct du lien public d’inscription. La page partagée utilise une capacité de lecture révocable, limitée à la carte, sans téléphone ni solde. Conserver une empreinte de recherche et le secret protégé pour régénérer l’image. Réémettre invalide anciens jeton et lien, garde la fiche, les ventes et les visites. Une carte expirée au sens commercial reste identifiable : seule la révocation invalide le jeton.
+
+\req{F04}{Consulter membres et droits}
+Liste avec cartes de synthèse (effectif, accès valides, expirations, débiteurs), recherche nom/téléphone, filtres formule, statut et solde. Sur la fiche permanente : coordonnées, statut du dossier, carte, accès et dates, jours restants, reste dû, chronologie des ventes, paiements, visites et réservations. Un membre revenu après son abonnement conserve sa fiche et son QR. « Ajouter un accès » ouvre le choix de prestation et présente prix et activation avant validation.
+\fig{admission}{Activité : saisie publique ou saisie à l’accueil.}{.73}
+\fig{emission}{Séquence : de la demande publique au partage de la carte.}{1}
+\chap{Accès et pointage}
+\req{F05}{Attribuer et activer un droit}
+Sara choisit un carnet de dix jours. L’agent confirme avec elle la période d’utilisation et vérifie le montant reçu avant d’activer le droit. Le catalogue propose pass journée (date unique), carnet de jours (quota et fenêtre de validité), abonnement mensuel (du début jusqu’à la veille du même quantième suivant, ou fin de mois si quantième absent) et durée personnalisée (bornes explicites). Figer prix, quantité, début et dernière date incluse lors de la vente. L’écran propose paiement intégral, acompte ou montant nul. Règle pilote : un premier paiement positif autorise l’activation même partielle ; un droit sans paiement reste en attente, sauf dérogation du gérant avec motif ou gratuité prévue. Un règlement ultérieur réévalue la règle. Les états financiers résultent des mouvements. La date du jour, l’autorisation d’activation, la révocation et le quota déterminent le droit utilisable.
+
+\req{F06}{Lire, confirmer et corriger les visites}
+Sur PC, le scanner 2D USB fonctionne en HID clavier, écrit dans un champ dédié et termine par Entrée. Rétablir le focus après décision sans intercepter les autres formulaires. Sur mobile Android/iOS, demander l’accès caméra puis filtrer les QR et suspendre la lecture pendant la décision. Sur les deux postes, recherche manuelle par nom ou numéro, puis contrôle visuel de l’identité. Une lecture seule affiche le résultat, la formule choisie et le crédit prévu. La confirmation explicite enregistre l’entrée. Un refus caméra, un suffixe manquant ou un périphérique débranché laisse la recherche disponible.
+
+« Carte introuvable » couvre jeton inconnu et jeton d’un autre espace ; « Carte révoquée » identifie un ancien jeton du seul espace actif. Afficher « Abonnement expiré » si les dates sont dépassées, « Carnet épuisé » si aucun jour utilisable, « Paiement en attente » si activation bloquée. « Accès autorisé » propose l’entrée. « Déjà pointé aujourd’hui » distingue visite ouverte (proposer sortie) et retour après sortie (nouvelle visite sans deuxième débit). Une carte révoquée interdit toute nouvelle entrée, même si un droit reste valide.
+
+Choisir d’abord un droit valide déjà consommé ce jour, puis un droit sans débit journalier, puis le carnet expirant le plus tôt ; départager par début et identifiant. Le dernier jour dépensé autorise les retours le même jour tant que le droit demeure valide. Dans une transaction, verrouiller le membre, relire carte, droits et visite ouverte, insérer au besoin une consommation unique par membre et journée locale puis ouvrir la visite. Deux clés de commande distinctes sont sérialisées ; rejouer la même clé rend le résultat conservé. Un crédit affiché avant confirmation peut avoir changé. Voir figure~\ref{fig:scan}.
+
+Lorsque Sara revient après expiration, l’agent ajoute un pass journée sur sa fiche. Elle présente sa carte habituelle et l’agent confirme l’entrée sur ce nouveau droit.\par
+La sortie ferme la visite ouverte, même après minuit ; le présent à l’instant T a une entrée au plus tard à T et une sortie absente ou postérieure à T. Signaler les oublis à l’ouverture du lendemain. Le gérant peut corriger les bornes avec motif, acteur et valeurs avant/après. Une correction changeant le jour impose une régularisation transactionnelle du débit après contrôle des autres visites ce jour-là. Les journées sont calculées en Africa/Casablanca, indépendamment du téléphone.
+\fig{scan}{Deux étapes distinctes : résolution du QR et transaction d’entrée.}{1}
+\chap{Salles et réservations}
+\req{F07}{Planifier et encaisser une réservation}
+Un client appelle pour une réunion de six personnes. L’agent recherche une salle assez grande, consulte le créneau et annonce le prix avant de prendre l’acompte. Le calendrier se filtre par salle et date ; chaque plage indique statut, contact et durée. Saisir membre ou client externe (nom et téléphone), participants, notes et intervalle. Vérifier horaires d’ouverture, durée autorisée, capacité et tarification. Proposer le prix figé et l’utilisation éventuelle d’un crédit horaire appartenant au membre. Prévisualiser heures facturées, montant d’acompte, mode et solde. Le brouillon ne bloque pas la salle. La confirmation occupe l’intervalle semi-ouvert [début, fin[ ; deux créneaux adjacents sont permis.
+
+Verrouiller le droit horaire, contrôler le disponible, confirmer la plage avec contrainte d’exclusion PostgreSQL, puis inscrire débit horaire, ligne vendue et acompte dans la même transaction. Sur conflit, tout est annulé et les créneaux actualisés sont affichés. Exemple : pour 2 h à 150 DH/h sans crédit, recevoir 100 DH laisse 200 DH à percevoir. Une prolongation ou un déplacement refait les contrôles. L’annulation libère le créneau et conserve historique et motif ; avant le début, restituer les heures et proposer avoir et remboursement de l’acompte au gérant. Après le début, régularisation sur décision motivée. Journaliser chaque mouvement et empêcher une double restitution. Voir figure~\ref{fig:salle}.
+\fig{salle}{Confirmation concurrente et paiement partiel.}{1}
+\chap{Caisse et indicateurs du gérant}
+\req{F08}{Vendre, encaisser et éditer les pièces}
+Une vente à un membre ou client ponctuel porte une ou plusieurs lignes (service, quantité, prix unitaire). Figer l’identité de facturation et les montants en MAD, décimales fixes, affichage DH. Chaque encaissement précise date effective, mode (espèces, carte, virement), vente, montant et opérateur tracé. Verrouiller la vente pour refuser un paiement supérieur au solde courant. Le total exigible comprend les lignes moins les avoirs ; déduire les encaissements nets pour obtenir le solde signé. Un solde positif est dû, un solde négatif est à restituer. Distinguer ouvert, partiellement réglé, réglé et à rembourser. Afficher le détail de chaque mouvement.
+
+Vendre à Sara le carnet de 10 jours à 800 DH inscrit 800 DH de prestations vendues. Encaisser 500 DH laisse 300 DH dus et active le droit selon F05. La première entrée consomme un jour : il reste 9 jours. Un second scan le même jour laisse 9 jours. Ces deux pointages ne changent ni les 500 DH encaissés ni les 300 DH dus.
+
+Émettre un reçu par paiement et une facture par vente sur demande, téléchargeables par URL temporaire. Attribuer le numéro dans l’espace, conserver le contenu figé et générer à nouveau le même PDF en cas d’échec de rendu. Une erreur après émission exige une pièce corrective liée et motivée. Annuler une vente par avoir par ligne, contrôler les accès consommés et révoquer le reliquat après décision du gérant. Rembourser par mouvement négatif lié au paiement d’origine, plafonné au montant encore remboursable. L’avoir réduit la vente ; le remboursement réduit la trésorerie à sa date réelle. Interdire suppression ou réécriture silencieuse des pièces.
+
+\req{F09}{Saisir les dépenses}
+Au règlement de la facture internet, le gérant joint le justificatif, puis retrouve le décaissement dans le détail du mois de paiement. Saisir date de charge, catégorie, montant, mode, justificatif privé et statut brouillon, à payer, payée ou annulée. Exemples : loyer, salaires, internet, entretien, fournitures et marketing. La validation « payée » exige date effective et mode. Garder la trace d’une correction et recalculer les périodes concernées. Restreindre justificatifs et salaires au gérant.
+\req{F10}{Expliquer chaque indicateur}
+Filtre commun : espace actif, intervalle local [début, fin[ converti en instants serveur. Chaque tuile ouvre les lignes sources avec les mêmes filtres. Les filtres spécifiques figurent ci-dessous.
+\begin{longtable}{p{.21\linewidth}p{.70\linewidth}}
+\toprule Indicateur & Calcul, date, ventilation et détail \\ \midrule\endhead
+Encaissé & Somme des paiements signés à leur date effective ; détail par vente et mode.\\
+Dépenses payées & Somme des charges payées à la date de règlement ; filtre catégorie et mode, détail par justificatif.\\
+Solde de la période & Encaissé moins dépenses payées ; afficher les deux listes de mouvements.\\
+Reste à encaisser & À la fin de période, somme des soldes positifs par vente, y compris ventes antérieures ; reconstruire lignes, avoirs et paiements jusqu’à la borne. Filtre client.\\
+Recettes par service & Encaissements nets ventilés au prorata des lignes de la vente à prix figé, à la date du paiement ; arrondir au centime et affecter l’écart à la dernière ligne. Détail par service, ligne et paiement. Traiter un remboursement avec la même clé de répartition.\\
+Renouvellements & Nombre de nouveaux droits mensuels activés pendant la période pour un membre ayant déjà eu un abonnement mensuel dans l’espace. Date effective d’activation issue de l’audit ; filtre formule, détail ancien/nouveau droit.\\
+Visites & Nombre d’entrées dans l’intervalle selon horodatage corrigé ; filtrer membre et formule, afficher chaque session, y compris retours.\\
+Présents & Nombre de membres distincts en visite ouverte à l’instant choisi selon F06 ; liste des noms et heures d’entrée, filtre formule.\\
+Utilisation des salles & Minutes réservées confirmées ou terminées intersectant les plages ouvertes de la période / minutes ouvertes offertes. Exclure annulations et fermetures ; dénominateur nul : afficher « sans plage ouverte ». Filtre salle ; détailler créneaux et horaires historiques.\\\bottomrule
+\end{longtable}
+30 000 DH encaissés moins 21 000 DH de dépenses payées donnent +9 000 DH de flux sur la période. Les 5 000 DH restant à encaisser à la clôture constituent une créance et s’ajouteront aux flux lors du paiement. Le chiffre d’affaires se rapporte aux ventes reconnues selon les règles comptables applicables ; le résultat comptable rapproche produits et charges rattachés à l’exercice. Le tableau de caisse mesure les flux effectivement réglés.
+\chap{Communication, paramètres et exploitation}
+\req{F11}{Préparer et suivre une annonce}
+Pour annoncer des travaux, le gérant sélectionne les membres du groupe concerné et relit la liste des exclusions avant de confirmer. Le gérant compose un brouillon (fermeture, travaux, réduction ou parrainage), filtre par groupe et préférence, vérifie le texte avec un destinataire exemple et consulte le nombre de numéros distincts. Exclure les retraits de consentement à la confirmation et juste avant l’envoi. Si plusieurs membres partagent un numéro et divergent sur leur préférence, exclure ce numéro. Conserver la sélection, le contenu validé, l’opérateur, la date et l’issue par destinataire.
+
+En manuel, ouvrir WhatsApp avec le texte prérempli pour le contact choisi. Enregistrer uniquement « ouverture demandée » ; l’agent termine l’envoi dans WhatsApp. Pour une campagne officielle, vérifier configuration, autorisation et modèle applicable, puis mettre les destinataires en file. Mémoriser la référence fournisseur à l’acceptation. Reporter « envoyé », « livré », « lu » ou « échec » uniquement sur notification correspondante. Authentifier les callbacks, dédupliquer et tolérer leur arrivée dans le désordre. Sur quota ou indisponibilité, différer ; sur rejet définitif, exposer la cause et permettre une reprise ciblée. Une réponse incertaine nécessite rapprochement avant toute nouvelle émission.
+\req{F12}{Administrer la réception}
+Paramètres : identité, coordonnées, logo, salles, capacité, horaires, fermetures, durées autorisées, tarifs, formules, rôles, règle d’activation et mode mobile, USB ou mixte. Le test HID montre les caractères reçus et la détection d’Entrée dans une zone dédiée sans appel de pointage. Modifier le formulaire et prévisualiser son rendu public. Copier le lien, télécharger le QR en PNG, générer l’affiche imprimable et vérifier son contraste. Modifier logo ou champs conserve le lien. « Régénérer le lien » exige confirmation de la révocation, désactive l’ancien slug et demande de remplacer l’affiche.
+\req{F13}{Administrer les contrats SaaS}
+Liste et fiche plateforme : espace, contact gérant, offre, prix, limites de membres ou d’agents, échéance, factures, règlements et historique. Présenter l’effectif inscrit et les comptes répartis par état exclusif (essai, actif payant, expiré, suspendu). Revenus SaaS encaissés : somme des échéances SaaS réglées selon date de paiement, hors transactions des membres. Hypothèse de règlement intégral de chaque échéance. Le Super Admin peut prolonger l’essai avec nouvelle date et motif, changer l’offre à l’échéance, suspendre et réactiver. Un plafond atteint bloque uniquement les nouvelles créations concernées.
+
+À la fin du dernier jour local de l’essai ou du contrat, le serveur bloque immédiatement les écritures opérationnelles, même sur session existante. Gérant : écran contrat, paiement, contact et demande d’export ; équipe : message d’indisponibilité. Formulaire et page de carte : message neutre sans coordonnées. Scans et campagnes en attente bloqués. Suspension manuelle : mêmes effets immédiats, seul le support plateforme peut lever la suspension ; un paiement seul ne la lève pas. Conserver en place dossiers, créneaux et pièces, journaliser l’événement ; reprise après vérification du contrat et de sa date. Ne pas réactiver automatiquement une campagne interrompue. Présenter ces choix au gérant avant contractualisation.
+\chap{Architecture, intégrations et déploiement}
+La figure~\ref{fig:arch} situe les frontières de confiance. React et TypeScript partagent composants et types entre les trois postes web. React Native et Expo mutualisent les écrans d’accueil Android/iOS tout en utilisant Expo Camera pour lire les QR. Le mode HID exploite la saisie clavier native du navigateur. Supabase Auth fournit l’identité, PostgreSQL assure intégrité et transactions, RLS contrôle la visibilité par ligne. Storage héberge logos publiables, pièces et justificatifs privés dans des espaces de stockage distincts. Les Edge Functions gardent secrets de signature et accès fournisseurs côté serveur. Les clients n’obtiennent jamais la clé de service.
+\fig{arch}{Communications réseau et zones de confiance.}{1}
+
+La route publique résout le slug actif côté serveur, renvoie uniquement les champs publiés et accepte un dépôt limité en taille et fréquence. Limiter par origine réseau et espace, valider schéma et formats, neutraliser contenu actif des logos et documents. Les routes authentifiées vérifient session, appartenance courante, état SaaS et permission sur l’action à chaque appel. Toute URL de justificatif est signée après vérification du droit. Une commande métier associe clé de rejeu, acteur, empreinte de la requête et résultat au même commit. Rejeter une clé réutilisée avec une charge différente. Les appels externes suivent le commit via tâches durables et reprise contrôlée.
+
+Admission : verrouiller demande et numéro, rattacher ou créer, enregistrer carte, état et audit ensemble. Attribution : vente, lignes, paiement éventuel et droit dans la même transaction. Entrée : verrou membre et débit journalier selon F06. Réservation : exclusion de plage et débit horaire selon F07. Caisse : verrou sur vente et paiement original lors d’un remboursement, vérification des sommes, insertion, numéro de pièce et audit. Maintenir compteurs SaaS et statut effectif selon l’échéance contractuelle ; refuser une commande tardive même si la tâche de mise à jour a pris du retard.
+
+\req{F14}{Ajouter la carte au Wallet}
+Depuis la page de carte sur un appareil compatible, proposer le bouton du fournisseur configuré. Apple : produire côté serveur un pass signé avec identifiant de type de pass et certificat approprié, servir le fichier au téléphone et laisser le membre confirmer son ajout. Google : classe de pass générique pour la marque et objet individuel, lien d’ajout avec JWT signé côté serveur, puis confirmation dans Google Wallet. Le code présenté identifie la même carte que le PNG. Après révocation, le serveur refuse aussi les anciennes copies Wallet. Si certificat expiré, compte non approuvé ou appareil incompatible, proposer directement carte web et PNG. Valider comptes émetteurs, disponibilité locale et renouvellement des certificats sur appareils réels.
+
+Déployer environnements isolés de développement, recette et production ; migrations SQL versionnées, clés par environnement, publication web HTTPS et surveillance des erreurs après livraison. Android : build signé, APK interne pour essais, AAB pour piste de test puis publication Google Play. iOS : identifiant d’application, signature, dépôt dans App Store Connect, bêta TestFlight, soumission à la revue App Store et diffusion après accord. Vérifier sur les comptes éditeurs les conditions d’essai externe, les déclarations de confidentialité et les autorisations caméra avant publication.
+\chap{Qualité de service et sécurité}
+\begin{description}
+\item[N01 • Isolation.] Appliquer RLS sur chaque table exposée, clés étrangères composites et restrictions Storage. La réception consulte les soldes opérationnels, le gérant seul ouvre les justificatifs. Tester deux espaces avec le même utilisateur puis après retrait d’un rôle.
+\item[N02 • Traçabilité.] Journal append-only des actions sensibles : acteur, date, cible, espace, motif, avant/après expurgés. Pseudonymiser les événements techniques ; exclure jetons QR, clés et numéros complets des logs. Alerter sur échecs de paiement, conflits anormaux et files bloquées.
+\item[N03 • Continuité.] Sauvegarder base, objets et configuration chiffrée ; tester une restauration isolée et rapprocher pièces et écritures. Cibles proposées : perte maximale de 24 h, reprise en 4 h ; valider fréquence, coût et restauration par espace.
+\item[N04 • Intégrité.] Montants fixes en MAD, transactions atomiques, index uniques, vérification des plafonds et contre-écritures. Tester transactions interrompues et répétées et rapprochement des mouvements avec la caisse.
+\item[N05 • Ergonomie.] Navigation clavier, focus visible, messages lus par lecteur d’écran, boutons nommés, statut par texte et couleur. Tester formulaire et carte à 360 px, réception à 1024 px, zoom à 200 \% et caméra avec éclairage faible.
+\item[N06 • Performance.] Cibles à valider en recette avec 50 postes simultanés et 10 000 membres par espace : p95 de résolution du scan inférieur à 1 s côté API et calendrier hebdomadaire affiché en moins de 2 s sur réseau de référence documenté. Mesurer erreurs, latence et temps de verrou.
+\item[N07 • Perte réseau.] Afficher hors connexion, interdire confirmation et débit locaux, conserver la clé d’une requête interrompue. À la reconnexion, relire son résultat puis resoumettre avec la même clé si nécessaire. Aucun accès autorisé sur une décision en cache.
+\item[N08 • Distribution.] Tester scanner physique, clavier local, rotation caméra, permissions refusées puis rétablies, installation et mise à jour sur iPhone et Android physiques ; tester sortie/rentrée après veille.
+\end{description}
+\chap{Modèle de domaine et cycles de vie}
+La figure~\ref{fig:classes} relie dossier, titre et transaction commerciale. Les figures~\ref{fig:demande} à~\ref{fig:contrat} précisent les transitions. L’expiration et l’épuisement de l’accès sont calculés à la lecture ; le dernier jour débité reste utilisable selon F06. La suspension SaaS est prioritaire sur le calendrier.
+\par\noindent\begin{minipage}{\linewidth}\centering\includegraphics[width=.72\linewidth,height=.33\textheight,keepaspectratio]{figures/classes.pdf}\captionof{figure}{Classes métier et multiplicités.}\label{fig:classes}\end{minipage}\par\medskip
+\par\noindent\begin{minipage}[c]{.48\linewidth}\centering\includegraphics[width=\linewidth,height=.22\textheight,keepaspectratio]{figures/demande.pdf}\captionof{figure}{Cycle d’instruction d’une admission.}\label{fig:demande}\end{minipage}\hfill\begin{minipage}[c]{.48\linewidth}\centering\includegraphics[width=\linewidth,height=.22\textheight,keepaspectratio]{figures/acces.pdf}\captionof{figure}{Droit membre. ¹ Le dernier jour débité reste utilisable ce jour-là.}\label{fig:acces}\end{minipage}\par\medskip\noindent\begin{minipage}[c]{.48\linewidth}\centering\includegraphics[width=\linewidth,height=.22\textheight,keepaspectratio]{figures/reservation.pdf}\captionof{figure}{Cycle d’une réservation ; l’acompte relève de la caisse.}\label{fig:reservation}\end{minipage}\hfill\begin{minipage}[c]{.48\linewidth}\centering\includegraphics[width=\linewidth,height=.22\textheight,keepaspectratio]{figures/contrat.pdf}\captionof{figure}{Cycle du contrat de plateforme.}\label{fig:contrat}\end{minipage}\par
+\begin{longtable}{@{}p{.20\linewidth}p{.34\linewidth}p{.39\linewidth}@{}}
+\toprule Objet & État affiché & Conséquence pour l’opérateur\\\midrule\endhead
+Admission & En attente / confirmée / refusée / doublon & Seule une demande en attente peut être instruite ; une confirmation permet de retrouver la carte.\\
+Accès & En attente / actif / épuisé / expiré / révoqué & Un solde financier et un droit d’entrée ont des cycles séparés. Un jour déjà consommé permet un retour selon F06.\\
+Salle & Brouillon / confirmée / terminée / annulée & Une confirmation occupe le créneau ; une annulation libère l’intervalle et conserve les mouvements.\\
+SaaS & Essai / actif / expiré / suspendu & L’état du contrat régit les écritures de tout l’espace selon F13.\\\bottomrule
+\end{longtable}
+\chap{Dictionnaire PostgreSQL et relations}\label{modele}
+Les sept vues suivantes détaillent le schéma de référence fourni dans \texttt{schema.sql}. Chaque table porte un identifiant UUID obligatoire. Les tables globales sont spaces, identities, saas\_plans et demo\_requests ; les autres portent aussi workspace\_id, clé étrangère obligatoire vers spaces et première colonne de la clé primaire composite avec id. Une relation opérationnelle reprend cette colonne dans sa clé étrangère, ce qui interdit le croisement entre espaces. Chaque clé étrangère désigne un parent, ou zéro ou un parent si facultative ; un parent a zéro à plusieurs enfants, sauf unicité complémentaire. identities.id référence auth.users.id. Les suppressions de parents référencés sont bloquées. Archiver et journaliser ; la purge définitive dépend de la politique à faire approuver.
+
+Colonnes obligatoires sauf mention « facultatif ». Les clés primaires et contraintes uniques créent leurs index. Les contraintes temporelles utilisent des instants avec fuseau ; les dates civiles de validité correspondent à Africa/Casablanca. Les colonnes JSONB décrivent des instantanés ou des paramètres validés par schéma applicatif : identité légale et taxes sur pièce, plages et fermetures sur salle, limites par offre, champs et préférences sur formulaire, auteur et motif dans l’audit. L’historique d’audit doit permettre de reconstruire les horaires et activations passés.
+
+Le SQL est une base de conception pour Supabase. Les écritures sont réservées aux futures commandes serveur ; les politiques de lecture illustrent les contrôles des rôles. L’implémentation doit compléter les RPC, la file d’envoi durable, les invitations, la délégation temporaire de support et les politiques Storage avant ouverture du service. Les statuts financiers sont calculés ; aucun champ « payé » modifiable sur le droit membre.
+\textbf{Mode de lecture.} Chaque planche qui suit regroupe relations, contrôles métier et définition des champs du domaine.
+{\small\raggedright\input{dictionary}\par}
+\chap{Inventaire des écrans}
+Chaque écran de lecture annonce son chargement puis remplace le squelette par le résultat, l’état vide ou une erreur avec reprise. En écriture, désactiver la double validation, conserver la saisie en cas d’erreur et afficher un succès après commit. Le tableau précise les cas propres à chaque vue.
+\small
+\begin{longtable}{p{.25\linewidth}p{.33\linewidth}p{.32\linewidth}}
+\toprule Surface et rôle & Écran et action & Vide, attente ou erreur spécifique\\\midrule\endhead
+Web prospect & Accueil, vue générale, cinq pages métier, FAQ, tarifs et pages légales & Menu mobile, offre indisponible avec contact, chargement des aperçus.\\
+Web prospect et plateforme & Démo/contact et file commerciale Super Admin & Aucun prospect ; dépôt en cours ; champs invalides ; reprise après interruption.\\
+Web gérant fondateur & Création, vérification et assistant initial & Offre retirée ; e-mail à confirmer ; reprendre l’étape enregistrée.\\
+Web équipe & Connexion, sélection d’espace et invitation & Aucun espace affecté ; invitation expirée ; vérification du compte.\\
+Web public visiteur & Formulaire de marque ; saisir et transmettre & Champs vierges ; validation en cours ; lien révoqué.\\
+Web réception et gérant & Admissions : file, création, contrôle, décision & File vide ; recherche de candidats ; conflit à revoir.\\
+Web équipe & Membres et fiche : rechercher, ajouter accès, partager & Aucun résultat ; carte en génération ; échec PNG.\\
+Web public membre & Carte, PNG et Wallet & Carte indisponible ; pass en préparation ; fournisseur indisponible.\\
+Web PC équipe & Pointage, champ HID, identité, entrée et sortie & En attente de scan ; résolution ; état explicite F06.\\
+Mobile réception & Connexion, espace, caméra, recherche de secours, validation et sortie & Caméra refusée ; recherche vide ; confirmation réseau en attente.\\
+Web équipe & Calendrier, salles, détail et création de réservation & Salle libre ; relecture du planning ; créneau pris.\\
+Web équipe & Panier, encaissement, pièces et historique & Panier vide ; calcul du solde ; paiement déjà traité.\\
+Web gérant & Dépenses, justificatifs, corrections et remboursements & Aucune charge ; dépôt en cours ; pièce refusée.\\
+Web gérant & Tableau de bord et détail par KPI & Période vide ; calcul ; filtre ou données indisponibles.\\
+Web gérant & Campagnes, sélection, aperçu et suivi & Aucun contact éligible ; file en cours ; rejet du fournisseur.\\
+Web gérant & Paramètres, équipe, affiche, test scanner et contrat & Aucun périphérique testé ; invitation en cours ; essai expiré.\\
+Web Super Admin & Synthèse, espaces et fiche de compte & Aucun compte filtré ; lecture des agrégats ; action concurrente.\\
+Web Super Admin & Offres, contrats, échéances, factures et journal & Aucune échéance ; changement en cours ; transition interdite.\\\bottomrule
+\end{longtable}\normalsize
+\chap{Matrice de traçabilité et recette}\label{recette}
+Préparer deux espaces A et B, un gérant, un agent affecté à A, un agent multi-espace, un Super Admin et des clients tests. Les identifiants F et N renvoient aux règles détaillées. Conserver pour chaque essai le résultat affiché et les lignes effectivement écrites.
+\small
+\begin{longtable}{p{.18\linewidth}p{.23\linewidth}p{.49\linewidth}}
+\toprule Test / règle & Écran et données & Manipulation et résultat attendu\\\midrule\endhead
+T01 / F01, N01 & Sélecteur ; staff & Inviter puis retirer un agent de B ; sa session ouverte perd l’accès à B au prochain appel.\\
+T02 / F02 & Formulaire ; admissions & Scanner l’affiche A, déposer puis confirmer ; une demande en attente devient confirmée et une seule fiche est créée.\\
+T03 / F02, F03 & Nouvelle admission ; members, cards & Saisir manuellement, corriger puis confirmer sans quitter la page. Les trois actions carte apparaissent. Rejouer : une carte active.\\
+T04 / F02 & Admissions ; members & Saisir le même numéro en formats local et international. Même personne : rattachement ; parent distinct : deux fiches après justification.\\
+T05 / F03–F05 & Fiche ; passes, cards & Scanner après expiration, retrouver la fiche, ajouter un pass journée et rescanner le même QR ; entrée permise.\\
+T06 / F06, F12 & PC, mobile ; visits & Tester HID : zéro visite. Scanner et confirmer sur PC, sortir, revenir par caméra : deux visites dont une ouverte.\\
+T07 / F05, F06, F08, N04 & Caisse, pointage ; lines, payments, daily\_uses & Vendre 10 jours à 800 DH, encaisser 500 DH ; constater 300 DH dus. Confirmer simultanément sur deux postes : une entrée, un débit, 9 jours. Sortir puis revenir le même jour laisse 9 jours.\\
+T08 / F03, F06, N01 & Scan ; cards & Présenter à A une carte révoquée de A puis une carte de B : « Carte révoquée » puis « Carte introuvable », aucune visite.\\
+T09 / F07 & Calendrier ; bookings, payments & Confirmer deux plages chevauchantes dans la même salle avec acompte ; une seule confirmation et un seul paiement. Une plage adjacente réussit.\\
+T10 / F08–F10 & Caisse et KPI ; payments, expenses & Vérifier 30 000 DH encaissés, 21 000 DH payés, flux +9 000 DH et créances 5 000 DH. Ouvrir les détails et rapprocher.\\
+T11 / F11 & Annonces ; recipients & Retirer une préférence avant diffusion. Contact exclu ; ouverture manuelle sans livraison ; callback répété sans doublon.\\
+T12 / F12 & Affiche ; forms & Changer logo puis lire ancienne affiche ; nouveau logo. Régénérer le lien ; ancienne affiche désactivée.\\
+T13 / F01, F13, N01 & Contrat et charges ; staff, spaces & Agent refusé sur charges ; gérant de A refusé sur pièce B ; Super Admin sans délégation ne lit aucune vente membre. Tester aussi les appels directs.\\
+T14 / F13 & Contrat ; subscriptions & Dépasser échéance puis tester suspension en cours de contrat : écran contrat seul côté gérant, équipe bloquée, formulaire fermé, lignes conservées. Réactiver et retrouver le dossier.\\
+T15 / F14, N08 & Carte ; cards & Ajouter sur chaque Wallet en recette, présenter le pass puis révoquer. Scan refusé ; intégration désactivée : PNG disponible.\\
+T16 / N02–N07 & Exploitation, scan et audit & Couper le réseau après commit, rejouer : même résultat. Rapprocher audit, restaurer un jeu de données, mesurer p95 et tester navigation clavier selon cibles N03–N06.\\
+T17 / F15–F16, N05 & Accueil et menu & À 360 px, utiliser clavier puis tactile. Ouvrir et fermer le menu ; suivre les cinq liens métier, Tarifs et liens légaux. Chaque page a un titre distinct et un retour à l’accueil.\\
+T18 / F15–F17 & CTA et demo\_requests & CTA initial et final mènent à /demo. E-mail invalide : erreur locale. Dépôt valide puis rejeu : une demande en file, un accusé, aucun compte créé. Lecture directe par le navigateur refusée.\\
+T19 / F18, F01 & Créer, onboarding ; spaces, staff, subscriptions & Vérifier l’adresse puis confirmer deux fois la même demande : un espace, un gérant, un abonnement. Interrompre après le logo et reprendre au bon écran. Offre indisponible : contact proposé.\\
+T20 / F02, F15 & Connexion, invitation et QR du hall & L’employé rejoint son poste après authentification. L’URL du hall ouvre le formulaire de marque et produit une admission dans A. Aucun de ces parcours ne crée de prospect.\\\bottomrule
+\end{longtable}\normalsize
+\chap{Lots de livraison et décisions à valider}\label{choix}
+\begin{enumerate}
+\item Socle, acquisition et comptes : F01, F13 et F15–F18 (site, file commerciale et onboarding), Auth, schéma, RLS, journal, environnements et sauvegardes. Sortie : T01, T13, T14 et T17–T20.
+\item Accueil : F02–F04 et F12, identité, admissions, carte PNG, configuration des salles et affiche. Sortie : T02–T04 et T12.
+\item Droits et caisse : F05, F06 et F08, vente ponctuelle, pièces, pointage PC/mobile et corrections. Sortie : T05–T08, rapprochement et rejeu.
+\item Salles et pilotage : F07, F09 et F10 ; tester concurrence, crédits horaires et détail financier avec T09–T10.
+\item Communication et diffusion : F11, F14, tests Wallet, notifications officielles, builds Android/iOS et revue des boutiques. Sortie : T11, T15 et T16 ; vérifier N01–N08 sur la version candidate.
+\end{enumerate}
+Estimer par lot les écrans, commandes transactionnelles, migrations, intégrations, homologation et recette sur matériel. Provisionner comptes fournisseurs et valider les pièces comptables dès le premier lot ; ces délais externes conditionnent la diffusion.
+\begin{longtable}{p{.28\linewidth}p{.29\linewidth}p{.32\linewidth}}
+\toprule Hypothèse de travail & Impact & Décision attendue\\\midrule\endhead
+Démo comme action principale & La création autonome exige une offre validée & Quels prix, limites, durée d’essai et conditions publier ? Qui traite les demandes et sous quel délai ?\\
+Acompte positif suffisant & Entrée avant règlement intégral & Faut-il un seuil ou une exception par formule ?\\
+Jour consommé prioritaire puis illimité & Préserve les carnets lors des chevauchements & Le membre peut-il choisir le droit ?\\
+Numéro partagé admis après contrôle & Deux dossiers et ciblage prudent & Qui tranche une identité ambiguë ?\\
+Annulation avant début restituée & Avoir, heures et acompte à traiter & Quel délai et quelle pénalité par salle ?\\
+Expiration sans délai de grâce & Réception bloquée ; données conservées & Quelle durée de grâce, quel export et quelle politique de purge ?\\
+Recettes ventilées au prorata & Répartition analytique des paiements partiels & Le gérant préfère-t-il affecter le paiement par ligne ?\\
+Support temporaire en lecture & Accord et expiration à tracer & Qui autorise et quelle durée maximale ?\\
+Documents financiers figés & Numérotation, taxes, avoirs et archivage & Faire valider mentions, TVA applicable, séquences, facture électronique et durées par professionnel marocain.\\
+Données hébergées via Supabase & Contrats, sous-traitants et transferts & Valider localisation, formalités CNDP, base du traitement, droits et délais de conservation.\\
+Marque par espace & Certificats Wallet et comptes WhatsApp & Émetteur par espace ou plateforme mandatée ?\\\bottomrule
+\end{longtable}
+\chap{Glossaire et références}
+\textbf{Espace / workspace} : périmètre d’exploitation d’un coworking. \textbf{Accès} : droit daté à une prestation. \textbf{Carte} : moyen révocable d’identification. \textbf{Visite} : intervalle entre entrée et sortie. \textbf{RLS} : filtrage des lignes autorisées par PostgreSQL. \textbf{HID} : périphérique reconnu comme clavier. \textbf{Idempotence} : répéter une même commande conserve son effet initial. \textbf{Avoir} : régularisation commerciale réduisant la somme facturée.
+
+Consultation des documentations officielles le 16 décembre 2026. Les capacités techniques ci-dessous fondent les parcours ; la configuration de chaque compte et la validation des boutiques restent à tester.
+\begin{itemize}
+\item Supabase, politiques RLS et protection des tables exposées : \url{https://supabase.com/docs/guides/database/postgres/row-level-security}.
+\item Expo, caméra et lecture de codes sur mobile : \url{https://docs.expo.dev/versions/latest/sdk/camera/}.
+\item Apple, création et distribution de passes signés : \url{https://developer.apple.com/wallet/get-started/}. Google, parcours d’ajout d’un pass générique : \url{https://developers.google.com/wallet/generic/overview/add-to-google-wallet-flow}.
+\item Apple, essais de versions via TestFlight : \url{https://developer.apple.com/testflight/}.
+\item Meta, notifications de statut des messages sortants : \url{https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview}. Vérifier modèles, opt-in, tarification, quotas et éligibilité sur le compte de l’exploitant.
+\item Distribution Android via Expo : \url{https://docs.expo.dev/submit/android/}. Soumission iOS : \url{https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/}.
+\item PostgreSQL, plages et exclusion des chevauchements : \url{https://www.postgresql.org/docs/current/rangetypes.html}.
+\item Maroc : portails DGI \url{https://www.tax.gov.ma/} et CNDP \url{https://www.cndp.ma/} inaccessibles via l’outil de consultation à cette date. Les points fiscaux, de conservation et de protection des données du tableau précédent restent à instruire avec le comptable et le conseil compétents avant mise en production.
+\end{itemize}
+\end{document}

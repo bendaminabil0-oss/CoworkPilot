@@ -1,0 +1,27 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+class Coworking
+class Membre
+class Carte
+class Accès
+class Visite
+class Salle
+class Réservation
+class Vente
+class Ligne
+class Paiement
+Coworking "1" -- "0..*" Membre
+Membre "1" -- "0..*" Carte
+Membre "1" -- "0..*" Accès
+Accès "1" -- "0..*" Visite
+Coworking "1" -- "0..*" Salle
+Salle "1" -- "0..*" Réservation
+Membre "0..1" -- "0..*" Réservation
+Vente "1" *-- "1..*" Ligne
+Ligne "1" -- "0..1" Accès
+Vente "1" -- "0..*" Paiement
+@enduml

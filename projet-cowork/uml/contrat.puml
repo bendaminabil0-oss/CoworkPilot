@@ -1,0 +1,17 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+[*] --> Essai
+Essai --> Actif : souscrire
+Essai --> Expiré : échéance
+Actif --> Expiré : non renouvelé
+Expiré --> Actif : renouveler
+Actif --> Suspendu
+Essai --> Suspendu
+Suspendu --> Actif : droits rétablis
+Suspendu --> Expiré : fin dépassée
+Suspendu --> Essai : essai encore valide
+@enduml

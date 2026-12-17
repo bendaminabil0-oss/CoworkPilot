@@ -1,0 +1,78 @@
+\Needspace{.49\textheight}\subsection{Pilotage}
+\noindent\begin{minipage}[c]{.70\linewidth}\centering\includegraphics[width=\linewidth,height=.47\textheight,keepaspectratio]{figures/er0.pdf}\end{minipage}\hfill\begin{minipage}[c]{.27\linewidth}\raggedright\textbf{Lecture du modèle}\par Le contrat porte sur un espace et une offre SaaS. Une identité peut exercer des rôles différents dans plusieurs espaces.\par\smallskip\textbf{Contrôle métier}\par Vérifier l’appartenance et la validité du contrat avant toute écriture. Le retrait d’un agent prend effet dès la requête suivante.\end{minipage}\par\captionof{figure}{Pilotage, contrats et habilitations.}\label{fig:er0}\medskip
+\par\Needspace{3\baselineskip}\textbf{\color{marine}spaces — Compte et marque}\par
+creation\_key : uuid facultatif, unique pour la création autonome (index unique). name : text. logo : text facultatif. state : text. \par Contraintes SQL : \texttt{check(\allowbreak state in (\allowbreak 'trial', 'active', 'expired', 'suspended'))}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}identities — Profil rattaché à Supabase Auth}\par
+display\_name : text. 
+\par\Needspace{3\baselineskip}\textbf{\color{marine}staff — Habilitation par espace}\par
+user\_id : uuid $\to$ identities. role : text. \par Contraintes SQL : \texttt{unique(\allowbreak workspace\_id, user\_id)}; \texttt{check(\allowbreak role in (\allowbreak 'manager', 'reception'))}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}settings — Configuration versionnée par audit}\par
+config : jsonb. \par Contraintes SQL : \texttt{unique(\allowbreak workspace\_id)}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}saas\_plans — Catalogue plateforme}\par
+name : text. price : numeric(14,2). limits : jsonb. 
+\par\Needspace{3\baselineskip}\textbf{\color{marine}subscriptions — Contrat plateforme}\par
+plan\_id : uuid $\to$ saas\_plans. state : text. starts : date. ends : date. \par Contraintes SQL : \texttt{check(\allowbreak state in (\allowbreak 'trial', 'active', 'expired', 'suspended'))}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}saas\_bills — Échéance et règlement SaaS}\par
+subscription\_id : uuid $\to$ subscriptions. amount : numeric(14,2). due : date. paid\_at : timestamptz facultatif. 
+\par\Needspace{3\baselineskip}\textbf{\color{marine}audit — Trace de commande et motif}\par
+actor : uuid facultatif $\to$ identities. action : text. target : text. detail : jsonb. happened : timestamptz. 
+
+\Needspace{.49\textheight}\subsection{Admissions}
+\noindent\begin{minipage}[c]{.70\linewidth}\centering\includegraphics[width=\linewidth,height=.47\textheight,keepaspectratio]{figures/er1.pdf}\end{minipage}\hfill\begin{minipage}[c]{.27\linewidth}\raggedright\textbf{Lecture du modèle}\par La demande représente une démarche ponctuelle. La fiche représente la personne dans cet établissement et peut recevoir plusieurs cartes successives.\par\smallskip\textbf{Contrôle métier}\par Conserver le lien vers la fiche retenue en cas de rapprochement. Une seule carte active par membre.\end{minipage}\par\captionof{figure}{Admissions, membres et cartes.}\label{fig:er1}\medskip
+\par\Needspace{3\baselineskip}\textbf{\color{marine}forms — Adresse publique révocable}\par
+slug : text. fields : jsonb. revoked : timestamptz facultatif. \par Contraintes SQL : \texttt{unique(\allowbreak slug)}\par Index complémentaire : unique index public\_form on forms(workspace\_id) where revoked is null.
+\par\Needspace{3\baselineskip}\textbf{\color{marine}admissions — Demande recueillie}\par
+form\_id : uuid facultatif $\to$ forms. first\_name : text. last\_name : text. phone : text. email : text facultatif. state : text. member\_id : uuid facultatif $\to$ members. reason : text facultatif. opt\_in : boolean. submitted\_at : timestamptz. \par Contraintes SQL : \texttt{check(\allowbreak state in (\allowbreak 'pending', 'confirmed', 'refused', 'duplicate'))}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}members — Dossier permanent}\par
+first\_name : text. last\_name : text. phone : text. email : text facultatif. group\_name : text facultatif. opt\_in : boolean. state : text. \par Contraintes SQL : \texttt{check(\allowbreak state in (\allowbreak 'active', 'archived'))}\par Index complémentaire : index member\_phone on members(workspace\_id,phone).
+\par\Needspace{3\baselineskip}\textbf{\color{marine}cards — Carte personnelle}\par
+member\_id : uuid $\to$ members. digest : text. secret\_ref : text. revoked : timestamptz facultatif. \par Contraintes SQL : \texttt{unique(\allowbreak digest)}\par Index complémentaire : unique index current\_card on cards(workspace\_id,member\_id) where revoked is null.
+
+\Needspace{.49\textheight}\subsection{Accès et présence}
+\noindent\begin{minipage}[c]{.70\linewidth}\centering\includegraphics[width=\linewidth,height=.46\textheight,keepaspectratio]{figures/er2.pdf}\end{minipage}\hfill\begin{minipage}[c]{.27\linewidth}\raggedright\textbf{Lecture du modèle}\par La vente d’un carnet crée le droit. La consommation et les visites sont ensuite comptées séparément.\par\smallskip\textbf{Contrôle métier}\par Deux visites dans la journée peuvent partager un débit journalier. Une seule visite peut rester ouverte.\end{minipage}\par\captionof{figure}{Catalogue, droits et visites.}\label{fig:er2}\medskip
+\par\Needspace{3\baselineskip}\textbf{\color{marine}plans — Catalogue de prestations}\par
+label : text. kind : text. price : numeric(14,2). days : integer facultatif. hours : numeric(10,2) facultatif. 
+\par\Needspace{3\baselineskip}\textbf{\color{marine}passes — Droit acheté}\par
+member\_id : uuid $\to$ members. plan\_id : uuid $\to$ plans. line\_id : uuid $\to$ lines. starts : date. ends : date. state : text. granted\_days : integer facultatif. granted\_hours : numeric(10,2) facultatif. \par Contraintes SQL : \texttt{check(\allowbreak ends >= starts)}; \texttt{unique(\allowbreak workspace\_id, line\_id)}; \texttt{unique(\allowbreak workspace\_id, id, member\_id)}; \texttt{check(\allowbreak state in (\allowbreak 'pending', 'enabled', 'revoked'))}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}daily\_uses — Jour consommé}\par
+pass\_id : uuid $\to$ passes. member\_id : uuid $\to$ members. local\_day : date. \par Contraintes SQL : \texttt{unique(\allowbreak workspace\_id, member\_id, local\_day)}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}visits — Intervalle de présence}\par
+member\_id : uuid $\to$ members. pass\_id : uuid $\to$ passes. entered : timestamptz. exited : timestamptz facultatif. \par Contraintes SQL : \texttt{check(\allowbreak exited >= entered)}\par Index complémentaire : unique index open\_visit on visits(workspace\_id,member\_id) where exited is null.
+
+\Needspace{.49\textheight}\subsection{Réservation}
+\noindent\begin{minipage}[c]{.70\linewidth}\centering\includegraphics[width=\linewidth,height=.48\textheight,keepaspectratio]{figures/er3.pdf}\end{minipage}\hfill\begin{minipage}[c]{.27\linewidth}\raggedright\textbf{Lecture du modèle}\par Une salle appartient à un espace. Le créneau porte les coordonnées du client et peut référencer un membre.\par\smallskip\textbf{Contrôle métier}\par Confirmer le créneau et les mouvements de crédit ensemble. Les intervalles adjacents sont compatibles.\end{minipage}\par\captionof{figure}{Occupation des salles et crédits horaires.}\label{fig:er3}\medskip
+\par\Needspace{3\baselineskip}\textbf{\color{marine}rooms — Ressource réservable}\par
+label : text. capacity : integer. hourly\_price : numeric(14,2). schedule : jsonb. \par Contraintes SQL : \texttt{check(\allowbreak capacity > 0)}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}bookings — Créneau et contact}\par
+room\_id : uuid $\to$ rooms. member\_id : uuid facultatif $\to$ members. contact : text. phone : text. participants : integer. starts : timestamptz. ends : timestamptz. state : text. notes : text facultatif. line\_id : uuid facultatif $\to$ lines. \par Contraintes SQL : \texttt{check(\allowbreak ends > starts and participants > 0)}; \texttt{exclude using gist (\allowbreak workspace\_id with =,  room\_id with =,  tstzrange(\allowbreak starts, ends, '[)') with \&\&) where (\allowbreak state in (\allowbreak 'confirmed', 'completed'))}; \texttt{check(\allowbreak state in (\allowbreak 'draft', 'confirmed', 'cancelled', 'completed'))}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}hour\_moves — Débit ou restitution horaire}\par
+booking\_id : uuid $\to$ bookings. pass\_id : uuid $\to$ passes. delta : numeric(10,2). happened : timestamptz. 
+
+\Needspace{.49\textheight}\subsection{Caisse}
+\noindent\begin{minipage}[c]{.70\linewidth}\centering\includegraphics[width=\linewidth,height=.53\textheight,keepaspectratio]{figures/er4.pdf}\end{minipage}\hfill\begin{minipage}[c]{.27\linewidth}\raggedright\textbf{Lecture du modèle}\par Une vente possède des lignes et peut recevoir plusieurs paiements. Avoirs et remboursements affectent des registres distincts.\par\smallskip\textbf{Contrôle métier}\par Rapprocher les pièces et les mouvements sur la même vente. Conserver le montant signé et sa date effective.\end{minipage}\par\captionof{figure}{Ventes et mouvements financiers.}\label{fig:er4}\medskip
+\par\Needspace{3\baselineskip}\textbf{\color{marine}sales — Entête du ticket}\par
+member\_id : uuid facultatif $\to$ members. customer : text. sold\_at : timestamptz. 
+\par\Needspace{3\baselineskip}\textbf{\color{marine}lines — Prestation au prix convenu}\par
+sale\_id : uuid $\to$ sales. label : text. service : text. qty : integer. unit\_price : numeric(14,2). \par Contraintes SQL : \texttt{check(\allowbreak qty > 0 and unit\_price >= 0)}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}payments — Mouvement monétaire signé}\par
+sale\_id : uuid $\to$ sales. amount : numeric(14,2). mode : text. happened : timestamptz. reverses : uuid facultatif $\to$ payments. \par Contraintes SQL : \texttt{check(\allowbreak (\allowbreak amount > 0 and reverses is null) or (\allowbreak amount < 0 and reverses is not null))}\par Index complémentaire : index payment\_date on payments(workspace\_id,happened).
+\par\Needspace{3\baselineskip}\textbf{\color{marine}credits — Avoir commercial par ligne}\par
+line\_id : uuid $\to$ lines. amount : numeric(14,2). reason : text. issued : timestamptz. \par Contraintes SQL : \texttt{check(\allowbreak amount > 0)}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}invoices — Pièce figée}\par
+sale\_id : uuid $\to$ sales. payment\_id : uuid facultatif $\to$ payments. kind : text. number : text. snapshot : jsonb. object\_key : text. issued : timestamptz. \par Contraintes SQL : \texttt{unique(\allowbreak workspace\_id, number)}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}expenses — Charge et justificatif}\par
+category : text. amount : numeric(14,2). incurred : date. paid\_at : timestamptz facultatif. method : text facultatif. proof : text facultatif. state : text. \par Contraintes SQL : \texttt{check(\allowbreak amount > 0 and (\allowbreak (\allowbreak state='paid') = (\allowbreak paid\_at is not null)))}; \texttt{check(\allowbreak state in (\allowbreak 'draft', 'due', 'paid', 'cancelled'))}
+
+\Needspace{.49\textheight}\subsection{Communication}
+\noindent\begin{minipage}[c]{.70\linewidth}\centering\includegraphics[width=\linewidth,height=.35\textheight,keepaspectratio]{figures/er5.pdf}\end{minipage}\hfill\begin{minipage}[c]{.27\linewidth}\raggedright\textbf{Lecture du modèle}\par Chaque campagne conserve son ciblage et un état par destinataire. Les commandes gardent le résultat à rejouer.\par\smallskip\textbf{Contrôle métier}\par Contrôler la préférence avant émission. En manuel, une ouverture de WhatsApp est le dernier événement observable.\end{minipage}\par\captionof{figure}{Communication et commandes rejouables.}\label{fig:er5}\medskip
+\par\Needspace{3\baselineskip}\textbf{\color{marine}announcements — Contenu et sélection}\par
+body : text. audience : jsonb. mode : text. state : text. 
+\par\Needspace{3\baselineskip}\textbf{\color{marine}recipients — Résultat individuel}\par
+announcement\_id : uuid $\to$ announcements. member\_id : uuid $\to$ members. state : text. provider\_id : text facultatif. updated : timestamptz. \par Contraintes SQL : \texttt{unique(\allowbreak workspace\_id, announcement\_id, member\_id)}
+\par\Needspace{3\baselineskip}\textbf{\color{marine}commands — Rejeu des opérations}\par
+request\_key : text. operation : text. actor : uuid $\to$ identities. payload\_hash : text. result : jsonb. \par Contraintes SQL : \texttt{unique(\allowbreak workspace\_id, request\_key)}
+
+\Needspace{.32\textheight}\subsection{Acquisition}
+\noindent\begin{minipage}[c]{.70\linewidth}\centering\includegraphics[width=\linewidth,height=.34\textheight,keepaspectratio]{figures/acquisition.pdf}\end{minipage}\hfill\begin{minipage}[c]{.27\linewidth}\raggedright\textbf{Lecture du modèle}\par La file de démonstration relève de la plateforme. Une adresse de prospect ne constitue aucune habilitation.\par\smallskip\textbf{Contrôle métier}\par La clé de création autonome protège contre les doubles confirmations. Une nouvelle demande de contact reste indépendante de l’espace.\end{minipage}\par\captionof{figure}{Acquisition commerciale}\label{fig:acquisition}\medskip
+\par\Needspace{3\baselineskip}\textbf{\color{marine}demo\_requests — File commerciale de la plateforme}\par
+Clé primaire id UUID. request\_key UUID obligatoire et unique (rejeu). contact\_name, email, company : text obligatoires. purpose : text, demo ou contact. phone et message : text facultatifs. state : text, new (défaut), contacted ou closed. created\_at : timestamptz obligatoire initialisé à la réception. Index de file sur (state, created\_at). Aucune clé étrangère ; conservation et purge sur décision validée. Les rôles publics et employés n’ont aucun droit direct.

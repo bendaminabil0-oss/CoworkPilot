@@ -1,0 +1,32 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+entity "demo_requests" as demo {
+  * id : uuid
+  --
+  request_key : uuid [unique]
+  contact_name : text
+  email : text
+  company : text
+  purpose : text
+  phone, message : text (optionnels)
+  state : text
+  created_at : timestamptz
+}
+entity "spaces" as sp {
+  * id : uuid
+  --
+  creation_key : uuid [unique, optionnelle]
+}
+entity "staff" as staff
+entity "subscriptions" as sub
+entity "settings" as settings
+sp ||--o{ staff
+sp ||--o{ sub
+sp ||--o| settings
+note bottom of demo
+File commerciale plateforme.
+Un dépôt ne crée aucun espace.
+end note
+@enduml

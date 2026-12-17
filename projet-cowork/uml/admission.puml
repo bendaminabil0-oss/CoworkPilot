@@ -1,0 +1,29 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+start
+if (Origine ?) then (Affiche)
+:Visiteur ouvre le formulaire;
+:Saisir et soumettre;
+:Demande en attente;
+else (Accueil)
+:Agent crée une admission;
+:Saisir sur la même page;
+endif
+:Vérifier et corriger;
+if (Admission acceptée ?) then (oui)
+:Rechercher le numéro normalisé;
+if (Même personne ?) then (oui)
+:Rattacher la fiche existante;
+else (non)
+:Créer une fiche distincte;
+endif
+:Confirmer et présenter la carte;
+else (non)
+:Clore avec motif de refus ou doublon;
+endif
+stop
+@enduml

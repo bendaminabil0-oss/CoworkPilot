@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Cowork Pilot Réception",
+    "slug": "cowork-pilot-reception",
+    "version": "1.0.0",
+    "ios": { "bundleIdentifier": "ma.coworkpilot.reception" },
+    "android": { "package": "ma.coworkpilot.reception" },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Lire les cartes membres à la réception.",
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-secure-store"
+    ]
+  }
+}

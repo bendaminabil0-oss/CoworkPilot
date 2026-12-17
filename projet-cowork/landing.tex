@@ -1,0 +1,22 @@
+\par\noindent\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}[x=1cm,y=-1cm,font=\sffamily\small]
+\newcommand{\bloc}[5]{\filldraw[fill=#5,draw=marine!45,rounded corners=1pt] (#1,#2) rectangle ++(#3,.84);\node[align=center] at (#1+#3/2,#2+.42){#4};}
+\node[anchor=west,text=marine,font=\sffamily\bfseries] at (0,-.45){Ordinateur};
+\node[anchor=west,text=marine,font=\sffamily\bfseries] at (9.1,-.45){Mobile};
+\bloc{0}{0}{8.8}{Logo \quad Fonctions \quad Tarifs \quad Démo \quad Connexion}{marine!8}
+\bloc{0}{1}{4.3}{1. Accroche et démo}{marine!14}
+\bloc{4.5}{1}{4.3}{Aperçu du poste}{marine!5}
+\bloc{0}{2}{4.3}{2. Carte et scan confirmé}{marine!5}
+\bloc{4.5}{2}{4.3}{3. Vente et reste à relancer}{marine!5}
+\bloc{0}{3}{8.8}{4. Inscription \quad $\longrightarrow$ \quad Confirmation \quad $\longrightarrow$ \quad Carte}{marine!5}
+\bloc{0}{4}{8.8}{5. Cinq liens vers les écrans métier}{marine!5}
+\bloc{0}{5}{4.3}{6. Paramètres de l’espace}{marine!5}
+\bloc{4.5}{5}{4.3}{Aperçu carte et affiche}{marine!5}
+\bloc{0}{6}{8.8}{7. Questions d’achat dépliables}{marine!5}
+\bloc{0}{7}{8.8}{8. Demander une démonstration}{marine!14}
+\bloc{0}{8}{8.8}{Contact \quad Confidentialité \quad Informations légales}{marine!8}
+\foreach \i/\txt in {0/Logo et menu,1/1. Accroche et CTA,2/2. Scan et résultat,3/3. Vente et solde,4/4. Trois étapes empilées,5/5. Liens métier,6/6. Marque et paramètres,7/7. FAQ,8/8. CTA puis pied de page}
+{\bloc{9.1}{\i}{5}{\txt}{marine!6}}
+\end{tikzpicture}
+\captionof{figure}{Wireframe de l’accueil. Sur mobile, les aperçus suivent leur texte ; les cartes de fonctions et les étapes se lisent verticalement.}\label{fig:landing}
+\end{minipage}\par

@@ -1,0 +1,28 @@
+node_modules
+.next
+.cowork-local
+.env*
+!.env.example
+.expo
+*.tsbuildinfo
+supabase/.temp/
+supabase/.branches/
+
+# Local tools, recordings and review artifacts
+.DS_Store
+.agents/
+.taste-skill/
+*.mov
+/outputs/
+.ENV
+*.pem
+*.key
+*.p12
+
+# LaTeX intermediate files
+/projet-cowork/main.aux
+/projet-cowork/main.fdb_latexmk
+/projet-cowork/main.fls
+/projet-cowork/main.log
+/projet-cowork/main.out
+/projet-cowork/main.toc

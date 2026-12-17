@@ -24,7 +24,7 @@ Mot de passe commun du seed local : **Atlas-Pilot-2026**. La page Connexion ouvr
 
 ## Rejouer le parcours de Sara
 
-1. Depuis la landing, demander une démo. Vérifier le dépôt dans le Super Admin. Revenir à l’accueil et choisir **Créer mon espace** avec une nouvelle adresse. Définir la première formule (par défaut, carnet de dix jours à 800 DH), le mode de pointage et éventuellement une salle.
+1. Sélectionner **S’inscrire** et remplir la demande d’essai. En mode local de démonstration, la première session ouvre le tableau de bord du gérant. Avec Supabase, les 7 jours commencent après validation de la demande par l’administration. Dans **Paramètres**, définir le nom du coworking, les horaires, le scanner et les tarifs. Pour rejoindre une équipe, ouvrir directement le lien d’invitation. Avec Supabase Auth, définir la Site URL sur l’origine publique du site pour recevoir les liens de récupération.
 2. Dans **Paramètres**, prévisualiser ou imprimer l’affiche. Ouvrir son lien dans un navigateur privé, renseigner Sara et son numéro. Dans **Admissions**, vérifier puis confirmer. Le chemin **Nouvelle admission** utilise la même opération de confirmation. Un téléphone déjà présent donne le choix entre rattachement et fiche distincte.
 3. Télécharger la carte de Sara ou ouvrir WhatsApp. Le QR personnel encode un identifiant opaque. Le lien de récupération et le QR d’inscription sont différents. La réémission désactive l’ancienne carte.
 4. Dans **Membres**, choisir Sara, puis **Ajouter un accès**, avec 500 DH versés. La fiche et la caisse indiquent 300 DH dus. Le premier règlement active l’accès par défaut. Le gérant peut exiger le règlement intégral.
@@ -108,6 +108,7 @@ La pile Supabase en conteneurs, les callbacks réels des fournisseurs, les appli
 - `lib/` contient les types et règles de présentation et de journée métier.
 - `mobile/` contient l’application Expo indépendante.
 - `supabase/` contient la configuration locale, les migrations et le seed.
+- [`admin-app/`](admin-app/README.md) contient l’application indépendante de validation des demandes de coworking.
 - `tests/` et `scripts/` contiennent les contrôles métier, fournisseurs, PostgreSQL et navigateur.
 - `projet-cowork/` et `outputs/` conservent le cahier des charges et le SQL de conception.
 

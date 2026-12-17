@@ -1,0 +1,24 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ArrowColor #176C72
+skinparam defaultFontSize 16
+actor Réception
+participant Client
+participant API
+database PostgreSQL
+Réception -> Client : Scanner HID ou caméra
+Client -> API : Résoudre le jeton
+API --> Client : Identité et décision provisoire
+Réception -> Client : Confirmer entrée
+Client -> API : Entrée (clé unique)
+API -> PostgreSQL : Transaction, verrou membre, vérifier carte et accès
+alt visite ouverte
+ PostgreSQL --> API : Déjà présent
+else entrée possible
+ PostgreSQL -> PostgreSQL : Insérer jour si nécessaire et visite
+ PostgreSQL --> API : Commit avec crédit restant
+end
+API --> Client : Résultat définitif
+@enduml
