@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": { "root": ".", "framework": "nextjs" },
+    "admin-app": { "root": "admin-app", "framework": "nextjs" }
+  },
+  "rewrites": [
+    { "source": "/admin/:path*", "destination": { "service": "admin-app" } },
+    { "source": "/(.*)", "destination": { "service": "app" } }
+  ]
+}

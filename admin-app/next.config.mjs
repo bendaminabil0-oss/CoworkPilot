@@ -1,1 +1,5 @@
-export default { outputFileTracingRoot: process.cwd(), devIndicators: false };
+export default {
+  basePath: "/admin",
+  outputFileTracingRoot: process.cwd(),
+  devIndicators: false,
+};

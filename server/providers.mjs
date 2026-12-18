@@ -12,7 +12,7 @@ export async function wallet(kind, c) {
       key = await importPKCS8(cfg.privateKey, "RS256");
     const token = await new SignJWT({
       typ: "savetowallet",
-      origins: [new URL(process.env.PUBLIC_URL).hostname],
+      origins: [new URL(process.env.PUBLIC_URL || "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL).hostname],
       payload: {
         genericObjects: [
           {

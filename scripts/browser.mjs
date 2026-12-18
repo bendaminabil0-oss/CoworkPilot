@@ -62,6 +62,26 @@ try {
     .fill("Reception-atlas-2026");
   await page.getByRole("button", { name: "Demander mon essai" }).click();
   await page.getByRole("region", { name: "Indicateurs principaux" }).waitFor();
+  // Même compte que sur le web, sans accès aux cookies du navigateur.
+  const mobile = async (op, data, token) => {
+    const response = await fetch(base + "/api/action", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+      },
+      body: JSON.stringify({ op, data, mobile: true }),
+    });
+    return response.json();
+  };
+  const { token } = await mobile("login", {
+    email,
+    password: "Reception-atlas-2026",
+  });
+  assert.ok(token);
+  const account = await mobile("me", {}, token);
+  assert.equal(account.spaces[0].name, "Atlas essai");
+  await mobile("logout", {}, token);
   let failLoading = true;
   await page.route("**/api/action", async (route) => {
     if (failLoading && route.request().postDataJSON()?.op === "state") {
@@ -98,6 +118,14 @@ try {
   const identity = page
     .locator("form")
     .filter({ hasText: "Identité et réception" });
+  const mode = identity.locator('select[name="mode"]');
+  const apk = page.getByRole("link", { name: "Télécharger l’APK" });
+  await mode.selectOption("usb");
+  assert.equal(await apk.isVisible(), false);
+  await mode.selectOption("mobile");
+  await apk.waitFor();
+  assert.equal(await apk.getAttribute("href"), "/cowork-pilot.apk");
+  await mode.selectOption("mixte");
   await identity.getByRole("button").click();
   await identity
     .getByRole("status")

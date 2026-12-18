@@ -16,8 +16,79 @@ import { Animated, AccessibilityInfo } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as SecureStore from "expo-secure-store";
 type Item = Record<string, any>;
-const base = process.env.EXPO_PUBLIC_API_URL || "http://localhost:3000";
+const configured = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "");
+const httpsOrigin = /^https:\/\/[a-z0-9.-]+(:[0-9]{1,5})?$/i;
+
 export default function App() {
+  const [base, setBase] = useState<string | null>(null);
+  const [address, setAddress] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    SecureStore.getItemAsync("pilot.server")
+      .then((saved) => {
+        const url = configured || saved || "";
+        setBase(httpsOrigin.test(url) || (__DEV__ && configured) ? url : "");
+      })
+      .catch(() => setBase(""));
+  }, []);
+  if (base === null) return null;
+  if (base)
+    return (
+      <Reception key={base} base={base} changeServer={() => setBase("")} />
+    );
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={s.page}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Text style={s.title}>Cowork Pilot</Text>
+          <Text>Adresse de votre espace</Text>
+          <Text>
+            Recopiez l’adresse HTTPS affichée dans les paramètres du site.
+            Vérifiez le domaine avant de vous connecter.
+          </Text>
+          <TextInput
+            style={s.field}
+            value={address}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            placeholder="https://…"
+            onChangeText={setAddress}
+          />
+          <Pressable
+            accessibilityRole="button"
+            style={s.button}
+            onPress={async () => {
+              const url = address.trim().replace(/\/+$/, "").toLowerCase();
+              if (!httpsOrigin.test(url))
+                return setError("Indiquez uniquement le domaine avec https://");
+              try {
+                await SecureStore.deleteItemAsync("pilot.session");
+                await SecureStore.setItemAsync("pilot.server", url);
+                setBase(url);
+              } catch {
+                setError("Impossible d’enregistrer cette adresse.");
+              }
+            }}
+          >
+            <Text style={{ color: "white" }}>Continuer</Text>
+          </Pressable>
+          <Text>{error}</Text>
+        </ScrollView>
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
+function Reception({
+  base,
+  changeServer,
+}: {
+  base: string;
+  changeServer: () => void;
+}) {
   const [token, T] = useState(""),
     [mail, M] = useState(""),
     [pass, P] = useState(""),
@@ -82,16 +153,22 @@ export default function App() {
     const r = await api("me", {}, t);
     if (!r.spaces.length)
       throw Error("Administration disponible sur le site web.");
-    Screen(r.spaces[0].role === "manager" ? "Accueil" : "Pointage");
+    Screen("Pointage");
     S(r.spaces);
     T(t);
     W(r.spaces[0]?.id || "");
-    await SecureStore.setItemAsync("session", t);
+    await SecureStore.setItemAsync(
+      "pilot.session",
+      JSON.stringify({ base, t }),
+    );
   }
   useEffect(() => {
-    SecureStore.getItemAsync("session")
+    SecureStore.getItemAsync("pilot.session")
       .then(async (t) => {
-        if (t) await session(t);
+        if (t) {
+          const saved = JSON.parse(t);
+          if (saved.base === base) await session(saved.t);
+        }
       })
       .catch(() => E("Reconnectez-vous."));
   }, []);
@@ -132,7 +209,7 @@ export default function App() {
   }
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#f5f7fb" }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#fff9f7" }}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={s.page}
@@ -141,6 +218,11 @@ export default function App() {
           <Text>Réception mobile</Text>
           {!token ? (
             <>
+              <Text>
+                Utilisez le même e-mail et le même mot de passe que sur le site.
+              </Text>
+              <Text selectable>{base}</Text>
+              {!configured && btn("Changer d’adresse", changeServer)}
               {signup && (
                 <>
                   <TextInput
@@ -200,7 +282,7 @@ export default function App() {
                   : "Afficher le mot de passe",
                 () => show(!visible),
               )}
-              {btn(signup ? "Sign Up" : "Log In", async () => {
+              {btn(signup ? "Créer un compte" : "Se connecter", async () => {
                 E("");
                 if (
                   signup &&
@@ -215,7 +297,7 @@ export default function App() {
                     "Renseignez vos coordonnées et deux mots de passe identiques de 10 caractères minimum.",
                   );
                 const result = await api(signup ? "signup" : "login", {
-                  email: mail,
+                  email: mail.trim(),
                   password: pass,
                   fullName,
                   spaceName,
@@ -246,7 +328,9 @@ export default function App() {
                 show(false);
               })}
               {btn(
-                signup ? "Déjà inscrit ? Log In" : "Nouveau compte · Sign Up",
+                signup
+                  ? "Déjà inscrit ? Se connecter"
+                  : "Nouveau compte · Créer un compte",
                 () => {
                   setSignup(!signup);
                   setConfirmation("");
@@ -272,7 +356,7 @@ export default function App() {
                 btn((w === x.id ? "✓ " : "") + x.name, () => {
                   reset();
                   W(x.id);
-                  Screen(x.role === "manager" ? "Accueil" : "Pointage");
+                  Screen("Pointage");
                 }),
               )}
               {awaitingApproval ? (
@@ -376,7 +460,7 @@ export default function App() {
               )}
               {btn("Déconnexion", async () => {
                 await api("logout");
-                await SecureStore.deleteItemAsync("session");
+                await SecureStore.deleteItemAsync("pilot.session");
                 T("");
                 reset();
               })}
@@ -407,12 +491,12 @@ export default function App() {
                     flex: 1,
                     paddingVertical: 18,
                     alignItems: "center",
-                    backgroundColor: name === screen ? "#e7efff" : "white",
+                    backgroundColor: name === screen ? "#fbedeb" : "white",
                   }}
                 >
                   <Text
                     style={{
-                      color: "#2056d7",
+                      color: "#8b0000",
                       fontWeight: "700",
                       fontSize: 12,
                       textAlign: "center",
@@ -434,11 +518,11 @@ const s = StyleSheet.create({
     padding: 24,
     paddingTop: 20,
     gap: 12,
-    backgroundColor: "#f5f7fb",
+    backgroundColor: "#fff9f7",
     flexGrow: 1,
   },
-  title: { color: "#102441", fontSize: 26, fontWeight: "700" },
-  button: { padding: 14, backgroundColor: "#102441", borderRadius: 9 },
+  title: { color: "#8b0000", fontSize: 26, fontWeight: "700" },
+  button: { padding: 14, backgroundColor: "#8b0000", borderRadius: 9 },
   field: {
     backgroundColor: "white",
     padding: 12,

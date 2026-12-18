@@ -26,3 +26,9 @@ supabase/.branches/
 /projet-cowork/main.log
 /projet-cowork/main.out
 /projet-cowork/main.toc
+
+/mobile/android/
+*.jks
+*.keystore
+
+.vercel

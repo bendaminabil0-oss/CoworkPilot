@@ -341,3 +341,32 @@ body .pilot-console .settings-menu nav button[aria-current] {
     font-size: 13px;
   }
 }
+
+.mobile-install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+.mobile-install > div {
+  flex: 1 1 300px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mobile-install .btn {
+  background: var(--brick-red);
+}
+.mobile-install figure {
+  margin: 0 auto;
+  text-align: center;
+  font-size: 13px;
+}
+.mobile-install img {
+  display: block;
+  margin: auto;
+}
+.settings-section-body
+  form:has(select[name="mode"] option[value="usb"]:checked)
+  + .mobile-install {
+  display: none;
+}

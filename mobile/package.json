@@ -4,7 +4,9 @@
   "main": "expo/AppEntry",
   "scripts": {
     "start": "expo start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
   },
   "dependencies": {
     "expo": "~54.0.0",
@@ -17,5 +19,6 @@
   "devDependencies": {
     "typescript": "^5",
     "@types/react": "^19"
-  }
+  },
+  "version": "1.0.0"
 }

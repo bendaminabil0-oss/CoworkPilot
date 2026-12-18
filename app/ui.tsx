@@ -1,6 +1,7 @@
 "use client";
 import { Password } from "./auth";
 import { Trends } from "./trends";
+import { MobileInstall } from "./mobile-install";
 import { SettingsLayout } from "./settings-layout";
 import {
   MemberDirectory,
@@ -1871,7 +1872,7 @@ export default function Client({
                         "select",
                         [
                           ["mixte", "Caméra et scanner USB"],
-                          ["mobile", "Caméra mobile"],
+                          ["mobile", "Application mobile · Scan QR"],
                           ["usb", "Scanner 2D USB"],
                         ].sort(([left], [right]) => {
                           const current = settings.mode || "mixte";
@@ -1900,6 +1901,7 @@ export default function Client({
                       M(await req("me"));
                     }}
                   />
+                  <MobileInstall />
                 </>
               ),
               billing: (
@@ -1980,6 +1982,7 @@ export default function Client({
               ),
               access: (
                 <>
+                  {settings.mode !== "usb" && <MobileInstall />}
                   <section className="settings-panel">
                     <h2>Scanner USB</h2>
                     <button

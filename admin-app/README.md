@@ -11,13 +11,13 @@ npm ci
 npm run dev
 ```
 
-L’interface est disponible sur [127.0.0.1:3001](http://127.0.0.1:3001).
+L’interface est disponible sur [127.0.0.1:3001/admin](http://127.0.0.1:3001/admin).
 
 ## Hébergement
 
-Créez un projet Next.js indépendant chez votre hébergeur avec `admin-app` comme dossier racine. Configurez les variables Supabase côté serveur, puis lancez `npm run build` et `npm start` si l’hébergeur demande une commande de démarrage. L’application utilise des Server Actions et nécessite un serveur Next.js avec HTTPS.
+Le fichier vercel.json à la racine du dépôt distribue les requêtes sous /admin au service admin-app, y compris ses ressources Next.js. Le reste va au service app. Ne définissez pas ADMIN_APP_URL sur Vercel. Les deux services utilisent directement Supabase et conservent des sessions distinctes. Les clés restent côté serveur.
 
-Définissez `ADMIN_APP_URL` dans le projet principal avec l’URL HTTPS de l’administration pour rediriger sa route `/admin`. Les deux applications ont leurs propres sessions.
+Configurez DATABASE_URL et les trois variables Supabase du projet principal dans Vercel. Définissez PUBLIC_URL sur l’origine HTTPS du site. Lancez `vercel dev` à la racine pour tester les deux services ensemble. Pour deux serveurs locaux indépendants, définissez ADMIN_APP_URL=http://127.0.0.1:3001/admin dans le projet principal.
 
 ## Validation des demandes
 

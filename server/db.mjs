@@ -15,7 +15,12 @@ export const remote = !!process.env.DATABASE_URL;
 async function open() {
   if (remote) {
     const { Pool } = await import("pg");
-    const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    const pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ...(process.env.PILOT_DB_CA && {
+        ssl: { ca: process.env.PILOT_DB_CA, rejectUnauthorized: true },
+      }),
+    });
     pool.on("error", (err) =>
       console.error("Connexion PostgreSQL interrompue", err.code),
     );

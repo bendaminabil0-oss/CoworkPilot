@@ -187,6 +187,17 @@ function Home() {
               alt=""
               fetchPriority="high"
             />
+            <video
+              className="landingVideo"
+              aria-label="Cowork Pilot en une minute, en darija"
+              controls
+              playsInline
+              preload="none"
+              poster="/pilot-poster.jpg"
+              src="/pilot-demo.mp4"
+            >
+              <track kind="subtitles" src="/pilot.vtt" srcLang="ar-MA" label="الدارجة المغربية" />
+            </video>
             <ScanDemo />
           </div>
         </section>

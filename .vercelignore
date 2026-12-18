@@ -1,0 +1,16 @@
+.env*
+.ENV
+**/.env*
+.agents
+.cowork-local
+outputs
+projet-cowork
+mobile
+*.mov
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+**/*.p12
+**/*.jks
+supabase/.temp
+supabase/.branches

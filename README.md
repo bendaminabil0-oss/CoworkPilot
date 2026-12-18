@@ -123,3 +123,13 @@ Documentation des fournisseurs utilisée pour les contrats d’intégration :
 [Google Wallet](https://developers.google.com/wallet/generic/web/prerequisites) et
 [notifications WhatsApp Business](https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/overview).
 # CoworkPilot
+
+### APK de réception Android
+
+Dans **Paramètres → Profil du coworking → Pointage**, choisir **Application mobile · Scan QR** ou le mode mixte et enregistrer. Le téléchargement est également disponible dans **Pointage et admissions**. Le QR de téléchargement contient uniquement l’adresse publique du fichier, sans identifiant de connexion.
+
+Sur le téléphone, installer le fichier, saisir l’origine HTTPS indiquée dans les paramètres et utiliser le compte web du gérant ou de la réception. L’application ouvre le pointage. Le serveur conserve les contrôles de rôle et de mode de scan. En développement, une adresse locale du Mac ne permet pas de joindre le serveur depuis le téléphone.
+
+Pour reconstruire le fichier, installer les dépendances dans mobile avec `npm ci`, préparer Java 17 et le SDK Android 36 avec le NDK 27.1.12297006. Définir ANDROID_HOME et ajouter les build-tools 36 au PATH. Exécuter `scripts/android-apk.sh` depuis la racine. Le script produit `public/cowork-pilot.apk` pour les appareils ARM 32 et 64 bits. Pour une adresse fixe, définir EXPO_PUBLIC_API_URL avec une origine HTTPS avant compilation. Sans cette variable, le téléphone conserve le domaine choisi à la première ouverture.
+
+La signature de mise à jour requiert le même fichier reception.p12 (alias reception) et son mot de passe dans le fichier password du dossier PILOT_SIGNING_DIR (par défaut ~/.cowork-pilot-signing). Sauvegarder ce dossier de façon sécurisée en dehors du dépôt. Incrémenter android.versionCode dans mobile/app.json pour chaque nouvelle livraison.

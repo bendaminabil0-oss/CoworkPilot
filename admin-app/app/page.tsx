@@ -104,7 +104,7 @@ export default async function Page({
               {Object.entries(filters).map(([value, label]) => (
                 <a
                   key={value}
-                  href={value === "pending" ? "/" : "/?filter=" + value}
+                  href={value === "pending" ? "/admin" : "/admin?filter=" + value}
                   aria-current={filter === value ? "page" : undefined}
                 >
                   {label}

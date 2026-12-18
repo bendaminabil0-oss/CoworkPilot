@@ -3,8 +3,18 @@
     "name": "Cowork Pilot Réception",
     "slug": "cowork-pilot-reception",
     "version": "1.0.0",
-    "ios": { "bundleIdentifier": "ma.coworkpilot.reception" },
-    "android": { "package": "ma.coworkpilot.reception" },
+    "ios": {
+      "bundleIdentifier": "ma.coworkpilot.reception"
+    },
+    "android": {
+      "package": "ma.coworkpilot.reception",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
     "plugins": [
       [
         "expo-camera",
@@ -14,6 +24,7 @@
         }
       ],
       "expo-secure-store"
-    ]
+    ],
+    "icon": "./icon.png"
   }
 }

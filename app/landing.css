@@ -1291,3 +1291,25 @@ html:has(.screenViewer[open]) {
     display: none;
   }
 }
+
+.landingScene {
+  grid-template-columns: minmax(0, 560px) minmax(300px, 330px);
+  justify-content: center;
+  gap: clamp(20px, 4vw, 64px);
+}
+.landingVideo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #200b0d;
+  border-radius: 20px;
+  box-shadow: 0 15px 32px #23050650;
+}
+@media (max-width: 820px) {
+  .landingScene {
+    grid-template-columns: minmax(0, 480px);
+    justify-items: center;
+    border-radius: 44px;
+    padding: 44px 16px 24px;
+  }
+}
