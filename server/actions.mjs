@@ -83,7 +83,7 @@ export async function action(op, p = {}, token = "") {
         const mail = email(p.email);
         const message = "Si le compte existe et que son accès est actif, un lien vous sera envoyé.";
         if (await one(
-          "select 1 from auth.users u join spaces w on w.approval_requested_by=u.id join pilot_private.trial_contacts c on c.workspace_id=w.id where lower(u.email)=$1 and w.approval_state <> 'approved'",
+          "select 1 from pilot_private.trial_identity($1) u join spaces w on w.approval_requested_by=u.id join pilot_private.trial_contacts c on c.workspace_id=w.id where w.approval_state <> 'approved'",
           mail,
         )) return { message };
         const response = await fetch(
@@ -330,7 +330,7 @@ export async function action(op, p = {}, token = "") {
           .digest("hex");
         await rows("select pg_advisory_xact_lock(hashtext($1))", "trial:" + mail);
         const existing = await one(
-          "select id, raw_app_meta_data->>'cowork_trial_request' as request_key from auth.users where lower(email)=$1",
+          "select id, request_key from pilot_private.trial_identity($1)",
           mail,
         );
         if (existing && existing.request_key !== requestKey)
