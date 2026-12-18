@@ -397,7 +397,16 @@ try {
   let downloaded = page.waitForEvent("download");
   await page.getByRole("button", { name: "Facture PDF" }).click();
   assert.match((await downloaded).suggestedFilename(), /F-.*pdf$/);
-  const workspace = await page.locator(".workspace select").inputValue();
+  async function onlyWorkspace(client) {
+    const response = await client.request.post(base + "/api/action", {
+      data: { op: "me" },
+    });
+    const { spaces } = await response.json();
+    assert.equal(spaces.length, 1);
+    assert.equal(await client.locator(".console-account-panel select").count(), 0);
+    return spaces[0].id;
+  }
+  const workspace = await onlyWorkspace(page);
   const getState = await page.request.post(base + "/api/action", {
     data: { op: "state", data: { w: workspace } },
   });
@@ -578,13 +587,13 @@ try {
   await page.getByLabel("Mot de passe", { exact: true }).fill(updatedPassword);
   await page.getByRole("button", { name: "Se connecter" }).click();
   await page.getByRole("button", { name: /Encaissé.*800 DH/ }).waitFor();
-  assert.equal(await page.locator(".workspace option").count(), 1);
+  assert.equal(await onlyWorkspace(page), workspace);
   const inviteMail = "agent-" + Date.now() + "@example.org";
   const invite = await page.request.post(base + "/api/action", {
     data: {
       op: "invite",
       data: {
-        w: await page.locator(".workspace select").inputValue(),
+        w: workspace,
         role: "reception",
         email: inviteMail,
       },
@@ -604,11 +613,7 @@ try {
   await agent
     .getByRole("heading", { name: "Pointage", exact: true })
     .waitFor({ timeout: 9000 });
-  assert.equal(await agent.locator(".workspace option").count(), 1);
-  assert.equal(
-    await agent.locator(".workspace select").inputValue(),
-    await page.locator(".workspace select").inputValue(),
-  );
+  assert.equal(await onlyWorkspace(agent), workspace);
   assert.equal(
     await agent
       .getByRole("button", { name: "Paramètres de l’espace", exact: true })

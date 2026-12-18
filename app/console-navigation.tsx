@@ -166,23 +166,25 @@ export function ConsoleNavigation({
                   <strong>{profile}</strong>
                   <small>{spaceName || role}</small>
                 </div>
-                <label>
-                  Espace actif
-                  <select
-                    value={workspace}
-                    onChange={(event) => {
-                      onWorkspace(event.target.value);
-                      closeProfile();
-                      profileTrigger.current?.focus();
-                    }}
-                  >
-                    {workspaces.map((space) => (
-                      <option key={space.id} value={space.id}>
-                        {space.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {workspaces.length > 1 && (
+                  <label>
+                    Espace actif
+                    <select
+                      value={workspace}
+                      onChange={(event) => {
+                        onWorkspace(event.target.value);
+                        closeProfile();
+                        profileTrigger.current?.focus();
+                      }}
+                    >
+                      {workspaces.map((space) => (
+                        <option key={space.id} value={space.id}>
+                          {space.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <button type="button" onClick={onLogout}>
                   <LogOut size={16} aria-hidden="true" /> Déconnexion
                 </button>
