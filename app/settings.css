@@ -179,7 +179,7 @@ body .pilot-console .settings-menu nav button[aria-current] {
 
 .pilot-console .settings-section-heading h1 {
   margin: 0;
-  font-size: clamp(22px, 2.8vw, 37px);
+  font-size: clamp(22px, 2.4vw, 29px);
   line-height: 1.12;
   font-weight: 745;
 }
@@ -312,16 +312,19 @@ body .pilot-console .settings-menu nav button[aria-current] {
     padding: 4px 5px 9px;
   }
   .settings-menu nav {
-    display: flex;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: thin;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
     margin: 7px 0 0;
     padding: 3px;
   }
+  .settings-menu nav button strong {
+    font-size: 12px;
+    font-weight: 600;
+  }
   body .pilot-console .settings-menu nav button {
     min-height: 44px;
-    flex: none;
+    padding: 6px;
+    gap: 6px;
+    white-space: normal;
   }
   .settings-menu nav button small,
   .settings-menu .settings-back {
@@ -368,5 +371,51 @@ body .pilot-console .settings-menu nav button[aria-current] {
 .settings-section-body
   form:has(select[name="mode"] option[value="usb"]:checked)
   + .mobile-install {
+  display: none;
+}
+
+.catalogue-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--rose-line);
+  background: var(--rose-surface);
+  border-radius: 14px;
+}
+.catalogue-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1vw, 10px);
+  min-height: 48px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--rose-ink);
+  background: transparent;
+  font-size: clamp(13px, 2vw, 16px);
+}
+.catalogue-switch button:hover {
+  background: var(--rose-soft);
+}
+.catalogue-switch button[aria-pressed="true"] {
+  color: white;
+  background: var(--brick-red);
+}
+.catalogue-switch span {
+  padding: 2px 7px;
+  font-size: 12px;
+  border-radius: 20px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.catalogue-panel:not([hidden]) {
+  display: grid;
+  gap: 14px;
+}
+.catalogue-panel form {
+  margin: 0;
+}
+.catalogue-panel [role="status"]:empty {
   display: none;
 }

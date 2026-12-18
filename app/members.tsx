@@ -17,7 +17,7 @@ import {
   Search,
   UsersRound,
 } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { localDay, money, zone } from "../lib/rules.mjs";
 import type { Row } from "./controls";
 
@@ -415,6 +415,7 @@ export function MemberProfile({
   onOpen: (id: string) => void;
 }) {
   const heading = useRef<HTMLDivElement>(null);
+  const [billing, setBilling] = useState(false);
   const cardHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (section === "card") {
@@ -460,243 +461,274 @@ export function MemberProfile({
         </div>
       </div>
       <div className="member-profile-columns">
-        <div className="member-profile-contact">
-          {directory.length > 1 && (
-            <section
-              className="members-panel member-record-picker"
-              aria-labelledby="record-picker-heading"
-            >
-              <h2 id="record-picker-heading">Parcourir les membres</h2>
-              <div>
-                <button
-                  type="button"
-                  className="members-secondary"
-                  disabled={position <= 0}
-                  aria-label="Membre précédent"
-                  onClick={() => onOpen(directory[position - 1].person.id)}
-                >
-                  <ChevronLeft size={18} aria-hidden="true" />
-                </button>
-                <span>
-                  {position + 1} sur {directory.length}
-                </span>
-                <button
-                  type="button"
-                  className="members-secondary"
-                  disabled={position >= directory.length - 1}
-                  aria-label="Membre suivant"
-                  onClick={() => onOpen(directory[position + 1].person.id)}
-                >
-                  <ChevronRight size={18} aria-hidden="true" />
-                </button>
-              </div>
-            </section>
-          )}
-          <section
-            className="members-panel member-contact-panel"
-            aria-labelledby="member-contact-heading"
-          >
-            <h2 id="member-contact-heading">
-              <UserRound size={18} aria-hidden="true" /> Coordonnées
-            </h2>
-            <dl>
-              <div>
-                <dt>Téléphone</dt>
-                <dd>{person.phone || "Non renseigné"}</dd>
-              </div>
-              {person.email && (
-                <div>
-                  <dt>E-mail</dt>
-                  <dd>
-                    <a href={"mailto:" + person.email}>
-                      <Mail size={15} aria-hidden="true" />
-                      {person.email}
-                    </a>
-                  </dd>
-                </div>
-              )}
-              {person.group_name && (
-                <div>
-                  <dt>Groupe</dt>
-                  <dd>{person.group_name}</dd>
-                </div>
-              )}
-            </dl>
-            {phone && (
-              <div className="member-contact-actions">
-                <a className="btn dark" href={"tel:" + phone}>
-                  <Phone size={17} aria-hidden="true" /> Appeler
-                </a>
-                <a
-                  className="btn paper"
-                  href={"https://wa.me/" + phone.replace(/^\+/, "")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MessageCircle size={17} aria-hidden="true" /> WhatsApp
-                </a>
-              </div>
-            )}
-          </section>
-        </div>
         <div className="member-content">
-          <section className="members-panel" aria-labelledby="presence-heading">
-            <div className="member-section-heading">
-              <h2 id="presence-heading">Présence et carnet</h2>
-              <a href="#member-access">Gérer l’accès</a>
-            </div>
-            <dl className="member-stats">
-              <div>
-                <dt>Jours de présence</dt>
-                <dd>{units(member.presenceDays)}</dd>
+          <div
+            className="record-switch"
+            role="group"
+            aria-label="Dossier du membre"
+          >
+            <button aria-pressed={!billing} onClick={() => setBilling(false)}>
+              Présence
+            </button>
+            <button aria-pressed={billing} onClick={() => setBilling(true)}>
+              Forfaits et paiements
+            </button>
+          </div>
+          <div className="record-view" hidden={billing}>
+            <section
+              className="members-panel"
+              aria-labelledby="presence-heading"
+            >
+              <div className="member-section-heading">
+                <h2 id="presence-heading">Présence et carnet</h2>
+                <button
+                  className="record-add"
+                  onClick={() => {
+                    setBilling(true);
+                    requestAnimationFrame(() => {
+                      const form = document.getElementById("member-access");
+                      form?.scrollIntoView({ block: "nearest" });
+                      form
+                        ?.querySelector("select")
+                        ?.focus({ preventScroll: true });
+                    });
+                  }}
+                >
+                  Ajouter un accès <ArrowRight size={15} />
+                </button>
               </div>
-              <div>
-                <dt>Jours de carnet réglés</dt>
-                <dd>{units(member.daysPaid)}</dd>
-              </div>
-              <div>
-                <dt>Jours débités du carnet</dt>
-                <dd>{units(member.daysUsed)}</dd>
-              </div>
-              <div>
-                <dt>Jours de carnet disponibles</dt>
-                <dd>{units(member.daysRemaining)}</dd>
-              </div>
-            </dl>
-            <p className="member-note">
-              Les heures sont affichées dans le fuseau de Casablanca. La
-              présence compte une fois par date d’entrée. Les jours réglés
-              cumulent les carnets intégralement payés. Le solde couvre les
-              carnets en cours de validité.
-            </p>
-            {member.hours !== null && (
-              <p>{units(member.hours, "h")} de crédit salle disponible</p>
-            )}
-          </section>
-          <section className="members-panel" aria-labelledby="visits-heading">
-            <h2 id="visits-heading">Historique des entrées et sorties</h2>
-            {member.visits.length ? (
-              <ul className="member-visits">
-                {member.visits.map((visit) => {
-                  const enteredDay = localDay(new Date(visit.entered));
-                  const exit = visit.exited ? new Date(visit.exited) : null;
-                  return (
-                    <li key={visit.id}>
-                      <strong>{dateOnly(enteredDay)}</strong>
-                      <div>
-                        <span>Entrée</span>
-                        <time dateTime={visit.entered}>
-                          {timeFormat.format(new Date(visit.entered))}
-                        </time>
-                      </div>
-                      <div>
-                        <span>Sortie</span>
-                        {exit ? (
-                          <time dateTime={visit.exited!}>
-                            {timeFormat.format(exit)}
-                            {localDay(exit) !== enteredDay &&
-                              " · " + dateOnly(localDay(exit))}
-                          </time>
-                        ) : (
-                          <strong className="member-currently-in">
-                            En cours
-                          </strong>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p>Aucun pointage enregistré.</p>
-            )}
-          </section>
-          <section className="members-panel" aria-labelledby="passes-heading">
-            <h2 id="passes-heading">Forfaits et paiements</h2>
-            <div className="member-finance">
-              <span>
-                Encaissé <strong>{money(member.paid)}</strong>
-              </span>
-              <span>
-                Solde dû <strong>{money(member.due)}</strong>
-              </span>
-            </div>
-            {member.passes.map((pass) => (
-              <div className="member-pass" key={pass.id}>
+              <dl className="member-stats">
                 <div>
-                  <strong>{pass.label}</strong>
-                  <span className="member-status">{pass.status}</span>
+                  <dt>Jours de présence</dt>
+                  <dd>{units(member.presenceDays)}</dd>
                 </div>
-                <p>
-                  {dateOnly(pass.starts)} – {dateOnly(pass.ends)}
-                </p>
-                {pass.days !== null && (
-                  <p>
-                    {units(pass.days)} au forfait · {units(pass.used)} débités
-                    {pass.remaining !== null &&
-                      ` · ${units(pass.remaining)} disponibles`}
-                  </p>
-                )}
-                {pass.total !== undefined && pass.paid !== undefined && (
-                  <p>
-                    Payé {money(pass.paid)} · Reste{" "}
-                    {money(Math.max(0, pass.total - pass.paid))}
-                  </p>
-                )}
-              </div>
-            ))}
-            {!member.passes.length && <p>Aucun forfait ajouté.</p>}
-            {member.sales.length > 0 && (
-              <details>
-                <summary>Historique des ventes</summary>
+                <div>
+                  <dt>Jours de carnet réglés</dt>
+                  <dd>{units(member.daysPaid)}</dd>
+                </div>
+                <div>
+                  <dt>Jours débités du carnet</dt>
+                  <dd>{units(member.daysUsed)}</dd>
+                </div>
+                <div>
+                  <dt>Jours de carnet disponibles</dt>
+                  <dd>{units(member.daysRemaining)}</dd>
+                </div>
+              </dl>
+              <p className="member-note">
+                Les heures sont affichées dans le fuseau de Casablanca. La
+                présence compte une fois par date d’entrée. Les jours réglés
+                cumulent les carnets intégralement payés. Le solde couvre les
+                carnets en cours de validité.
+              </p>
+              {member.hours !== null && (
+                <p>{units(member.hours, "h")} de crédit salle disponible</p>
+              )}
+            </section>
+            <section className="members-panel" aria-labelledby="visits-heading">
+              <h2 id="visits-heading">Historique des entrées et sorties</h2>
+              {member.visits.length ? (
+                <ul className="member-visits">
+                  {member.visits.map((visit) => {
+                    const enteredDay = localDay(new Date(visit.entered));
+                    const exit = visit.exited ? new Date(visit.exited) : null;
+                    return (
+                      <li key={visit.id}>
+                        <strong>{dateOnly(enteredDay)}</strong>
+                        <div>
+                          <span>Entrée</span>
+                          <time dateTime={visit.entered}>
+                            {timeFormat.format(new Date(visit.entered))}
+                          </time>
+                        </div>
+                        <div>
+                          <span>Sortie</span>
+                          {exit ? (
+                            <time dateTime={visit.exited!}>
+                              {timeFormat.format(exit)}
+                              {localDay(exit) !== enteredDay &&
+                                " · " + dateOnly(localDay(exit))}
+                            </time>
+                          ) : (
+                            <strong className="member-currently-in">
+                              En cours
+                            </strong>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p>Aucun pointage enregistré.</p>
+              )}
+            </section>
+            {bookings.length > 0 && (
+              <section className="members-panel">
+                <h2>Réservations</h2>
                 <ul className="member-sales">
-                  {member.sales.map((sale) => (
-                    <li key={sale.id}>
-                      {dateOnly(localDay(new Date(sale.sold_at)))} ·{" "}
-                      {money(sale.total)} · Payé {money(sale.paid)} · Reste{" "}
-                      {money(Math.max(0, sale.total - sale.paid))}
+                  {bookings.map((booking) => (
+                    <li key={booking.id}>
+                      {dateOnly(localDay(new Date(booking.starts)))} à{" "}
+                      {timeFormat.format(new Date(booking.starts))} ·{" "}
+                      {booking.state === "cancelled"
+                        ? "Annulée"
+                        : booking.state === "completed"
+                          ? "Terminée"
+                          : "Confirmée"}
                     </li>
                   ))}
                 </ul>
-              </details>
+              </section>
             )}
-          </section>
-          <div className="member-manage" id="member-access">
-            {manage}
           </div>
-          {bookings.length > 0 && (
-            <section className="members-panel">
-              <h2>Réservations</h2>
-              <ul className="member-sales">
-                {bookings.map((booking) => (
-                  <li key={booking.id}>
-                    {dateOnly(localDay(new Date(booking.starts)))} à{" "}
-                    {timeFormat.format(new Date(booking.starts))} ·{" "}
-                    {booking.state === "cancelled"
-                      ? "Annulée"
-                      : booking.state === "completed"
-                        ? "Terminée"
-                        : "Confirmée"}
-                  </li>
-                ))}
-              </ul>
+          <div className="record-view" hidden={!billing}>
+            <section className="members-panel" aria-labelledby="passes-heading">
+              <h2 id="passes-heading">Forfaits et paiements</h2>
+              <div className="member-finance">
+                <span>
+                  Encaissé <strong>{money(member.paid)}</strong>
+                </span>
+                <span>
+                  Solde dû <strong>{money(member.due)}</strong>
+                </span>
+              </div>
+              {member.passes.map((pass) => (
+                <div className="member-pass" key={pass.id}>
+                  <div>
+                    <strong>{pass.label}</strong>
+                    <span className="member-status">{pass.status}</span>
+                  </div>
+                  <p>
+                    {dateOnly(pass.starts)} – {dateOnly(pass.ends)}
+                  </p>
+                  {pass.days !== null && (
+                    <p>
+                      {units(pass.days)} au forfait · {units(pass.used)} débités
+                      {pass.remaining !== null &&
+                        ` · ${units(pass.remaining)} disponibles`}
+                    </p>
+                  )}
+                  {pass.total !== undefined && pass.paid !== undefined && (
+                    <p>
+                      Payé {money(pass.paid)} · Reste{" "}
+                      {money(Math.max(0, pass.total - pass.paid))}
+                    </p>
+                  )}
+                </div>
+              ))}
+              {!member.passes.length && <p>Aucun forfait ajouté.</p>}
+              {member.sales.length > 0 && (
+                <details>
+                  <summary>Historique des ventes</summary>
+                  <ul className="member-sales">
+                    {member.sales.map((sale) => (
+                      <li key={sale.id}>
+                        {dateOnly(localDay(new Date(sale.sold_at)))} ·{" "}
+                        {money(sale.total)} · Payé {money(sale.paid)} · Reste{" "}
+                        {money(Math.max(0, sale.total - sale.paid))}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </section>
-          )}
+            <div className="member-manage" id="member-access">
+              {manage}
+            </div>
+          </div>
         </div>
-        <aside
-          id="member-card"
-          className="members-panel member-card-panel"
-          aria-labelledby="card-heading"
-        >
-          <h2 id="card-heading" ref={cardHeading} tabIndex={-1}>
-            <CreditCard size={20} aria-hidden="true" /> Carte membre
-          </h2>
-          {card}
-          <a className="btn paper member-access-link" href="#member-access">
-            Forfait et renouvellement{" "}
-            <ArrowRight size={16} aria-hidden="true" />
-          </a>
-        </aside>
+        <div className="record-side">
+          <aside
+            id="member-card"
+            className="members-panel member-card-panel"
+            aria-labelledby="card-heading"
+          >
+            <h2 id="card-heading" ref={cardHeading} tabIndex={-1}>
+              <CreditCard size={20} aria-hidden="true" /> Carte membre
+            </h2>
+            {card}
+          </aside>
+          <div className="member-profile-contact">
+            {directory.length > 1 && (
+              <section
+                className="members-panel member-record-picker"
+                aria-labelledby="record-picker-heading"
+              >
+                <h2 id="record-picker-heading">Parcourir les membres</h2>
+                <div>
+                  <button
+                    type="button"
+                    className="members-secondary"
+                    disabled={position <= 0}
+                    aria-label="Membre précédent"
+                    onClick={() => onOpen(directory[position - 1].person.id)}
+                  >
+                    <ChevronLeft size={18} aria-hidden="true" />
+                  </button>
+                  <span>
+                    {position + 1} sur {directory.length}
+                  </span>
+                  <button
+                    type="button"
+                    className="members-secondary"
+                    disabled={position >= directory.length - 1}
+                    aria-label="Membre suivant"
+                    onClick={() => onOpen(directory[position + 1].person.id)}
+                  >
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                </div>
+              </section>
+            )}
+            <section
+              className="members-panel member-contact-panel"
+              aria-labelledby="member-contact-heading"
+            >
+              <h2 id="member-contact-heading">
+                <UserRound size={18} aria-hidden="true" /> Coordonnées
+              </h2>
+              <dl>
+                <div>
+                  <dt>Téléphone</dt>
+                  <dd>{person.phone || "Non renseigné"}</dd>
+                </div>
+                {person.email && (
+                  <div>
+                    <dt>E-mail</dt>
+                    <dd>
+                      <a href={"mailto:" + person.email}>
+                        <Mail size={15} aria-hidden="true" />
+                        {person.email}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+                {person.group_name && (
+                  <div>
+                    <dt>Groupe</dt>
+                    <dd>{person.group_name}</dd>
+                  </div>
+                )}
+              </dl>
+              {phone && (
+                <div className="member-contact-actions">
+                  <a className="btn dark" href={"tel:" + phone}>
+                    <Phone size={17} aria-hidden="true" /> Appeler
+                  </a>
+                  <a
+                    className="btn paper"
+                    href={"https://wa.me/" + phone.replace(/^\+/, "")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <MessageCircle size={17} aria-hidden="true" /> WhatsApp
+                  </a>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
       </div>
     </div>
   );

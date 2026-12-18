@@ -1,6 +1,8 @@
 "use client";
 import { Password } from "./auth";
 import { Trends } from "./trends";
+import { Admissions } from "./admissions";
+import { Catalogue } from "./catalogue";
 import { MobileInstall } from "./mobile-install";
 import { SettingsLayout } from "./settings-layout";
 import {
@@ -33,7 +35,6 @@ import { jsPDF } from "jspdf";
 import { money, localDay, casablancaInstant } from "../lib/rules.mjs";
 import {
   Form,
-  admissionFields,
   Card,
   Poster,
   req,
@@ -67,10 +68,10 @@ export default function Client({
     [tab, T] = useState<Module>("Accueil"),
     [error, E] = useState(""),
     [mid, I] = useState(""),
-    [match, H] = useState<Row>({}),
     [code, C] = useState(""),
     [scan, V] = useState<Partial<ScanDecision>>({}),
     [search, Q] = useState(""),
+    [manualSearch, setManualSearch] = useState(""),
     [from, F] = useState(localDay().slice(0, 8) + "01"),
     [to, Z] = useState(localDay()),
     [test, Y] = useState(false);
@@ -107,7 +108,9 @@ export default function Client({
         .then((k) => {
           if (alive) K(k);
         })
-        .catch((e) => { if (alive) E(e.message); });
+        .catch((e) => {
+          if (alive) E(e.message);
+        });
     return () => {
       alive = false;
     };
@@ -156,6 +159,7 @@ export default function Client({
       S({});
       I("");
       Q("");
+      setManualSearch("");
       Proof("");
       Contract([]);
       T(
@@ -165,7 +169,6 @@ export default function Client({
       );
       K({});
       Detail("");
-      H({});
       V({});
       C("");
       E("");
@@ -197,7 +200,7 @@ export default function Client({
       return { message: "Action annulée" };
     let r = await req(op, { ...p, w });
     await refresh();
-    if (!r.matches) notify(r.message || "Opération enregistrée");
+    if (!r.matches && op !== "admit") notify(r.message || "Opération enregistrée");
     return r;
   };
   const click = (f: () => Promise<any>) => () => {
@@ -287,14 +290,6 @@ export default function Client({
     I(id);
     T("Membres");
     window.scrollTo(0, 0);
-  };
-  const confirm = async (id: string, p: Row = {}) => {
-    let r = await run("confirm", { id, ...p });
-    if (r.matches) H({ id, matches: r.matches });
-    else {
-      H({});
-      openMember(r.id);
-    }
   };
   const tabs: Module[] = [
     "Accueil",
@@ -592,7 +587,8 @@ export default function Client({
         </details>
       </>
     );
-  const inSettings = page === "app" && tab === "Paramètres" && manager && !awaitingApproval;
+  const inSettings =
+    page === "app" && tab === "Paramètres" && manager && !awaitingApproval;
   if (page === "app")
     body = (
       <>
@@ -625,28 +621,44 @@ export default function Client({
             </div>
           </>
         )}
-        {(error || workspaceError) && manager && !inSettings && !awaitingApproval && (
-          <article>
-            <button
-              onClick={click(async () =>
-                Contract(await req("contract", { w })),
-              )}
-            >
-              Consulter mon abonnement
+        {(error || workspaceError) &&
+          manager &&
+          !inSettings &&
+          !awaitingApproval && (
+            <article>
+              <button
+                onClick={click(async () =>
+                  Contract(await req("contract", { w })),
+                )}
+              >
+                Consulter mon abonnement
+              </button>
+              {contract.map((s) => (
+                <p key={s.name}>
+                  {s.name} · échéance {date(s.ends)} · {labels[s.state]}
+                </p>
+              ))}
+            </article>
+          )}
+        {awaitingApproval && (
+          <section className="members-panel">
+            <h2>
+              {space.approval_state === "pending"
+                ? "Coworking en attente de validation"
+                : "Demande de coworking refusée"}
+            </h2>
+            <p>
+              {space.approval_state === "pending"
+                ? "Vous pourrez ouvrir votre espace après l’approbation par l’administration."
+                : "Contactez l’administration pour faire réexaminer votre demande."}
+            </p>
+            <button type="button" onClick={() => location.reload()}>
+              Actualiser le statut
             </button>
-            {contract.map((s) => (
-              <p key={s.name}>
-                {s.name} · échéance {date(s.ends)} · {labels[s.state]}
-              </p>
-            ))}
-          </article>
+          </section>
         )}
-        {awaitingApproval && <section className="members-panel">
-          <h2>{space.approval_state === "pending" ? "Coworking en attente de validation" : "Demande de coworking refusée"}</h2>
-          <p>{space.approval_state === "pending" ? "Vous pourrez ouvrir votre espace après l’approbation par l’administration." : "Contactez l’administration pour faire réexaminer votre demande."}</p>
-          <button type="button" onClick={() => location.reload()}>Actualiser le statut</button>
-        </section>}
-        {!awaitingApproval && !inSettings &&
+        {!awaitingApproval &&
+          !inSettings &&
           (!state.members ? (
             <div
               role="status"
@@ -1046,84 +1058,14 @@ export default function Client({
                 </>
               )}
               {tab === "Admissions" && (
-                <>
-                  <Form
-                    title="Nouvelle admission"
-                    fields={admissionFields}
-                    submit={async (p) => {
-                      let a = await run("admit", p);
-                      await confirm(a.id);
-                    }}
-                    button="Confirmer l’admission"
-                  />
-                  {arr("admissions")
-                    .filter((a) => a.state === "pending")
-                    .map((a) => (
-                      <article key={a.id}>
-                        <b>
-                          {a.first_name} {a.last_name}
-                        </b>{" "}
-                        · {a.phone}{" "}
-                        <details>
-                          <summary>Vérifier ou corriger</summary>
-                          <Form
-                            fields={[
-                              [
-                                "state",
-                                "Clôturer la demande",
-                                "select",
-                                [
-                                  ["refused", "Refusée"],
-                                  ["duplicate", "Doublon"],
-                                ],
-                              ],
-                              ["reason", "Motif"],
-                            ]}
-                            button="Clôturer"
-                            submit={(p) =>
-                              run("closeAdmission", { ...p, id: a.id })
-                            }
-                          />
-                          <Form
-                            fields={[
-                              ["first", "Prénom", "text", a.first_name],
-                              ["last", "Nom", "text", a.last_name],
-                              ["phone", "Téléphone", "tel", a.phone],
-                              ["email", "E-mail", "email?", a.email],
-                            ]}
-                            submit={(p) =>
-                              run("editAdmission", { ...p, id: a.id })
-                            }
-                          />
-                        </details>
-                        <button onClick={click(() => confirm(a.id))}>
-                          Confirmer
-                        </button>
-                      </article>
-                    ))}
-                  {match.matches && (
-                    <article>
-                      <h3>Numéro déjà associé</h3>
-                      {match.matches.map((m: Row) => (
-                        <button
-                          key={m.id}
-                          onClick={click(() =>
-                            confirm(match.id, { member: m.id }),
-                          )}
-                        >
-                          Rattacher à {m.first_name} {m.last_name}
-                        </button>
-                      ))}
-                      <button
-                        onClick={click(() =>
-                          confirm(match.id, { separate: true }),
-                        )}
-                      >
-                        Numéro partagé · créer une fiche distincte
-                      </button>
-                    </article>
-                  )}
-                </>
+                <Admissions
+                  key={w}
+                  requests={arr("admissions")}
+                  slug={admissionForm?.slug}
+                  run={run}
+                  refresh={refresh}
+                  openMember={openMember}
+                />
               )}
               {tab === "Membres" &&
                 (selectedMember && member ? (
@@ -1169,13 +1111,23 @@ export default function Client({
                     manage={
                       <>
                         <Form
+                          button="Valider l’accès"
+                          minimum={{ price: 0, paid: 0 }}
                           title={
                             arr("passes").some((p) => p.member_id === mid)
                               ? "Renouveler ou ajouter un accès"
                               : "Ajouter un accès"
                           }
                           fields={[
-                            ["plan", "Formule", "select", opts(arr("plans"))],
+                            [
+                              "plan",
+                              "Formule",
+                              "select",
+                              arr("plans").map((plan) => [
+                                plan.id,
+                                plan.label + " · " + money(plan.price),
+                              ]),
+                            ],
                             ["start", "Début", "date", localDay()],
                             [
                               "end",
@@ -1185,7 +1137,7 @@ export default function Client({
                             ],
                             [
                               "price",
-                              "Prix convenu (sinon tarif catalogue)",
+                              "Prix spécial (DH, facultatif)",
                               "number?",
                             ],
                             ["paid", "Versé (DH)", "number", "0"],
@@ -1237,42 +1189,55 @@ export default function Client({
                 ))}
               {tab === "Pointage" && (
                 <>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={test}
-                      onChange={(e) => {
-                        Y(e.target.checked);
-                        V({});
-                      }}
-                    />{" "}
-                    Tester le scanner sans pointage
-                  </label>
-                  <input
-                    ref={scanner}
-                    autoFocus
-                    placeholder="Scanner le QR puis Entrée"
-                    value={code}
-                    onChange={(e) => {
-                      C(e.target.value);
-                      V({});
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter")
-                        lookup(code).catch((x) => E(x.message));
-                    }}
-                  />
-                  <input
-                    placeholder="Recherche manuelle"
-                    value={search}
-                    onChange={(e) => Q(e.target.value)}
-                  />
-                  {search &&
+                  <section className="reader-box">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={test}
+                        onChange={(e) => {
+                          Y(e.target.checked);
+                          V({});
+                        }}
+                      />{" "}
+                      Tester le scanner sans pointage
+                    </label>
+                    <div className="work-filters">
+                      <label>
+                        Lecture du QR
+                        <input
+                          ref={scanner}
+                          autoFocus
+                          placeholder="Scanner le QR puis Entrée"
+                          value={code}
+                          onChange={(e) => {
+                            C(e.target.value);
+                            V({});
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter")
+                              lookup(code).catch((x) => E(x.message));
+                          }}
+                        />
+                      </label>
+                      <label>
+                        Nom ou téléphone
+                        <input
+                          placeholder="Recherche manuelle"
+                          value={manualSearch}
+                          onChange={(e) => setManualSearch(e.target.value)}
+                        />
+                      </label>
+                    </div>
+                  </section>
+                  {manualSearch.trim() &&
                     arr("members")
                       .filter((m) =>
                         (m.first_name + m.last_name + m.phone)
                           .toLowerCase()
-                          .includes(search.toLowerCase()),
+                          .replace(/\s/g, "")
+                          .includes(
+                            manualSearch.toLowerCase().replace(/\s/g, ""),
+                          ),
                       )
                       .map((m) => (
                         <button
@@ -1313,29 +1278,34 @@ export default function Client({
                       </button>
                     )}
                   </article>
-                  {manager && (
-                    <Form
-                      title="Corriger une visite"
-                      fields={[
-                        [
-                          "id",
-                          "Visite",
-                          "select",
-                          arr("visits").map((x) => [x.id, date(x.entered)]),
-                        ],
-                        ["entered", "Entrée corrigée", "datetime-local"],
-                        ["exited", "Sortie corrigée", "datetime-local?"],
-                        ["reason", "Motif"],
-                      ]}
-                      submit={(p) =>
-                        run("correct", {
-                          ...p,
-                          entered: casablancaInstant(p.entered),
-                          exited: p.exited ? casablancaInstant(p.exited) : null,
-                        })
-                      }
-                    />
-                  )}{" "}
+                  {manager && arr("visits").length > 0 && (
+                    <details className="toolDrawer">
+                      <summary>Corriger une visite</summary>
+                      <Form
+                        button="Appliquer la correction"
+                        fields={[
+                          [
+                            "id",
+                            "Visite",
+                            "select",
+                            arr("visits").map((x) => [x.id, date(x.entered)]),
+                          ],
+                          ["entered", "Entrée corrigée", "datetime-local"],
+                          ["exited", "Sortie corrigée", "datetime-local?"],
+                          ["reason", "Motif"],
+                        ]}
+                        submit={(p) =>
+                          run("correct", {
+                            ...p,
+                            entered: casablancaInstant(p.entered),
+                            exited: p.exited
+                              ? casablancaInstant(p.exited)
+                              : null,
+                          })
+                        }
+                      />
+                    </details>
+                  )}
                   {arr("visits")
                     .slice(-10)
                     .map((x) => (
@@ -1373,6 +1343,8 @@ export default function Client({
                   />
                   <Form
                     title="Réserver une salle"
+                    minimum={{ participants: 1, paid: 0 }}
+                    button="Confirmer la réservation"
                     fields={[
                       ["room", "Salle", "select", opts(arr("rooms"))],
                       [
@@ -1381,7 +1353,10 @@ export default function Client({
                         "select?",
                         [
                           ["", "Client externe"],
-                          ...opts(arr("members"), "first_name"),
+                          ...arr("members").map((m) => [
+                            m.id,
+                            m.first_name + " " + m.last_name,
+                          ]),
                         ],
                       ],
                       [
@@ -1445,24 +1420,29 @@ export default function Client({
               )}
               {tab === "Caisse" && (
                 <>
-                  <label>
-                    Rechercher un client
-                    <input
-                      type="search"
-                      value={financeQuery}
-                      onChange={(e) => FinanceQuery(e.target.value)}
-                    />
-                  </label>
-                  <select
-                    aria-label="État du paiement"
-                    value={paymentFilter}
-                    onChange={(e) => setPaymentFilter(e.target.value)}
-                  >
-                    <option value="">Tous les règlements</option>
-                    <option value="due">Impayés</option>
-                    <option value="partial">Partiels</option>
-                    <option value="paid">Soldés</option>
-                  </select>
+                  <div className="work-filters">
+                    <label>
+                      Rechercher un client
+                      <input
+                        type="search"
+                        value={financeQuery}
+                        onChange={(e) => FinanceQuery(e.target.value)}
+                      />
+                    </label>
+                    <label>
+                      État du paiement
+                      <select
+                        aria-label="État du paiement"
+                        value={paymentFilter}
+                        onChange={(e) => setPaymentFilter(e.target.value)}
+                      >
+                        <option value="">Tous les règlements</option>
+                        <option value="due">Impayés</option>
+                        <option value="partial">Partiels</option>
+                        <option value="paid">Soldés</option>
+                      </select>
+                    </label>
+                  </div>
                   <Ledger sales={filteredSales as any} />
                 </>
               )}
@@ -1471,6 +1451,7 @@ export default function Client({
                   <summary>Rembourser un paiement</summary>
                   <Form
                     title="Remboursement tracé"
+                    button="Enregistrer le remboursement"
                     fields={[
                       [
                         "id",
@@ -1495,6 +1476,7 @@ export default function Client({
                   <summary>Nouvelle vente de service</summary>
                   <Form
                     title="Vente de service"
+                    button="Enregistrer la vente"
                     fields={[
                       ["contact", "Client"],
                       ["label", "Prestation"],
@@ -1531,6 +1513,8 @@ export default function Client({
                             ],
                           ],
                         ]}
+                        button="Encaisser le règlement"
+                        minimum={{ paid: 0.01 }}
                         submit={(p) => run("pay", { ...p, id: x.id })}
                       />
                     )}
@@ -1598,6 +1582,8 @@ export default function Client({
                   </label>
                   <Form
                     title="Saisir une charge"
+                    minimum={{ amount: 0.01 }}
+                    button="Ajouter la dépense"
                     fields={[
                       ["category", "Catégorie"],
                       ["amount", "Montant (DH)", "number"],
@@ -1643,8 +1629,9 @@ export default function Client({
                 <>
                   <Form
                     title="Préparer un brouillon"
+                    button="Créer le brouillon"
                     fields={[
-                      ["body", "Message"],
+                      ["body", "Message", "textarea"],
                       ["group", "Groupe (facultatif)", "text?"],
                     ]}
                     submit={(p) => run("announce", p)}
@@ -1930,55 +1917,11 @@ export default function Client({
                 </section>
               ),
               catalogue: (
-                <>
-                  <Form
-                    title="Nouvelle formule membre"
-                    fields={[
-                      ["label", "Libellé"],
-                      [
-                        "kind",
-                        "Type",
-                        "select",
-                        [
-                          "jour",
-                          "carnet",
-                          "mensuel",
-                          "personnalisé",
-                          "salle",
-                        ].map((v) => [v, v]),
-                      ],
-                      ["price", "Prix DH", "number"],
-                      ["days", "Jours de carnet", "number?", 10],
-                      ["hours", "Crédit horaire", "number?", 1],
-                    ]}
-                    submit={(p) => run("plan", p)}
-                  />
-                  <Form
-                    title="Modifier le tarif d’une formule"
-                    fields={[
-                      ["id", "Formule", "select", opts(arr("plans"))],
-                      ["price", "Nouveau prix en DH", "number"],
-                    ]}
-                    submit={(p) => run("price", p)}
-                  />
-                  <Form
-                    title="Modifier le tarif d’une salle"
-                    fields={[
-                      ["id", "Salle", "select", opts(arr("rooms"))],
-                      ["price", "Nouveau tarif horaire en DH", "number"],
-                    ]}
-                    submit={(p) => run("price", { ...p, entity: "room" })}
-                  />
-                  <Form
-                    title="Ajouter une salle"
-                    fields={[
-                      ["label", "Salle"],
-                      ["capacity", "Capacité", "number"],
-                      ["price", "Tarif horaire DH", "number"],
-                    ]}
-                    submit={(p) => run("room", p)}
-                  />
-                </>
+                <Catalogue
+                  plans={arr("plans")}
+                  rooms={arr("rooms")}
+                  run={run}
+                />
               ),
               access: (
                 <>

@@ -629,3 +629,191 @@ body .pilot-console a:not(.btn, .feature) {
     line-height: 1;
   }
 }
+
+/* Navigation et formulaires du personnel */
+body .pilot-console {
+  --rose-paper: #f8f8f9;
+  --rose-surface: #fff;
+  --rose-line: #e6e3e4;
+  --ink: #252126;
+  --muted: #68616a;
+  --radius: 14px;
+  --shadow: 0 2px 5px #27121805;
+}
+.pilot-console .console-navbar {
+  position: relative;
+  top: auto;
+  border-radius: var(--radius);
+}
+.pilot-console .console-brand {
+  font-size: 21px;
+}
+.pilot-console .console-heading h1 {
+  font-size: clamp(23px, 2vw, 29px);
+}
+.pilot-console .console-rail {
+  border-radius: 16px;
+}
+body .pilot-console .console-rail button:not([aria-current]) {
+  color: var(--muted);
+  border-color: transparent;
+  background: transparent;
+}
+body .pilot-console .console-rail button:not([aria-current]):hover {
+  background: var(--warm);
+  color: var(--plum);
+}
+@media (min-width: 701px) {
+  body .pilot-console {
+    --console-edge: 16px;
+    --console-gap: 22px;
+    --console-rail: 104px;
+  }
+  .console-rail-links {
+    gap: 3px;
+  }
+  body .pilot-console .console-rail button {
+    width: 90px;
+    height: 56px;
+    gap: 4px;
+    align-content: center;
+    border-radius: 10px;
+  }
+  .console-rail-links button span {
+    display: block;
+    font-size: 11px;
+  }
+  .pilot-console .console-rail-mark {
+    display: none;
+  }
+}
+@media (min-width: 1180px) {
+  body .pilot-console {
+    --console-rail: 184px;
+  }
+  body .pilot-console .console-rail button {
+    display: flex;
+    justify-content: start;
+    padding-inline: 12px;
+    gap: 10px;
+    width: 164px;
+    height: 46px;
+  }
+  .console-rail-links button span {
+    font-size: 14px;
+    font-weight: 580;
+  }
+  .pilot-console .console-rail {
+    padding-top: 14px;
+  }
+}
+.pilot-console form .fields,
+.pilot-console .work-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: end;
+  gap: 16px;
+}
+.pilot-console form label,
+.pilot-console .work-filters label {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 550;
+  gap: 7px;
+}
+.pilot-console label:has(> input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.pilot-console label input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  min-height: 0;
+  accent-color: var(--brick-red);
+  flex: none;
+}
+.pilot-console
+  :is(.fields, .work-filters)
+  :is(input:not([type="checkbox"]), select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #d7d2d4;
+  border-radius: 8px;
+  font-weight: 450;
+  font-size: 15px;
+}
+.pilot-console form :is([role="alert"], [role="status"]):empty {
+  display: none;
+}
+.pilot-console .reader-box,
+.tab-Caisse .work-filters {
+  background: white;
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.pilot-console .reader-box > label {
+  margin-bottom: 10px;
+}
+@media (max-width: 700px) {
+  .pilot-console .console-brand {
+    font-size: 16px;
+  }
+  .pilot-console
+    :is(.fields, .work-filters)
+    :is(input:not([type="checkbox"]), select) {
+    font-size: 16px;
+  }
+  .pilot-console form > button {
+    width: 100%;
+  }
+}
+@media (max-width: 700px) {
+  .pilot-console .console-rail {
+    margin: 0 0 10px;
+  }
+  .pilot-console .console-rail-links {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+  }
+  body .pilot-console .console-rail button {
+    width: 100%;
+    justify-content: center;
+    border-radius: 8px;
+  }
+  .console-rail-links button span {
+    font-size: clamp(9px, 2.7vw, 12px);
+  }
+  .pilot-console .console-heading {
+    margin-block: 12px;
+  }
+}
+.pilot-console .fields textarea {
+  resize: vertical;
+  width: 100%;
+  padding: 12px;
+  font: inherit;
+  font-weight: 400;
+  border-radius: 8px;
+  border: 1px solid #d7d2d4;
+  color: var(--ink);
+}
+.tab-Annonces form .fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tab-Réservations form .fields,
+.tab-Dépenses form .fields {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(235px, 30%)), 1fr)
+  );
+}
+.tab-Caisse article > form {
+  box-shadow: none;
+}

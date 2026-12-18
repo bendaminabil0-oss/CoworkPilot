@@ -163,9 +163,33 @@ try {
     .locator("form")
     .filter({ hasText: "Nouvelle formule membre" });
   await plan.getByLabel("Libellé").fill("Journée coworking");
+  const kind = plan.locator('select[name="kind"]');
+  await kind.selectOption("carnet");
+  await plan.getByLabel("Jours de carnet").waitFor();
+  assert.equal(await plan.getByLabel("Crédit horaire").count(), 0);
+  await kind.selectOption("salle");
+  await plan.getByLabel("Crédit horaire").waitFor();
+  await kind.selectOption("jour");
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: /^Salles [0-9]/ }).click();
+  await plan.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: /^Formules [0-9]/ }).click();
+  assert.equal(
+    await plan.getByLabel("Libellé").inputValue(),
+    "Journée coworking",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await capture("catalogue-mobile");
   await plan.getByLabel("Prix DH").fill("150");
   await plan.getByRole("button").click();
   await plan.getByRole("status").filter({ hasText: "Enregistré" }).waitFor();
+  await page.getByRole("button", { name: /^Salles [0-9]/ }).click();
+  await plan.waitFor({ state: "hidden" });
   const addRoom = page.locator("form").filter({ hasText: "Ajouter une salle" });
   await addRoom.getByLabel("Salle", { exact: true }).fill("Salle test");
   await addRoom.getByLabel("Capacité").fill("6");
@@ -203,6 +227,14 @@ try {
     .waitFor();
   await page.getByRole("button", { name: "Admissions", exact: true }).click();
   await page.getByLabel("Prénom", { exact: true }).fill("Sara");
+  await page.getByRole("button", { name: /En attente \(0/ }).click();
+  await page.getByText("Aucune demande en attente").waitFor();
+  await page.getByRole("button", { name: "Sur place", exact: true }).click();
+  assert.equal(
+    await page.getByLabel("Prénom", { exact: true }).inputValue(),
+    "Sara",
+  );
+  await capture("admission-mobile");
   await page.getByLabel("Nom", { exact: true }).fill("Atlas");
   await page.getByLabel("WhatsApp", { exact: true }).fill("0612345678");
   await page.getByRole("button", { name: "Confirmer l’admission" }).click();
@@ -222,10 +254,16 @@ try {
   assert.ok(scan?.data);
   await png.scrollIntoViewIfNeeded();
   await capture("carte-membre");
+  await page
+    .getByRole("button", { name: "Ajouter un accès", exact: true })
+    .click();
+  await page.locator('#member-access select[name="plan"]:focus').waitFor();
   await page.getByLabel("Versé (DH)").scrollIntoViewIfNeeded();
   await capture("ajout-acces");
   await page.getByLabel("Versé (DH)").fill("500");
-  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Valider l’accès", exact: true })
+    .click();
   await page.getByText("Payé 500 DH · Reste 300 DH", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Pointage", exact: true }).click();
   await page.getByPlaceholder("Scanner le QR puis Entrée").fill(scan.data);
@@ -409,6 +447,18 @@ try {
   await guest.getByText("Demande reçue par la réception").waitFor();
   await page.reload();
   await page.getByRole("button", { name: "Admissions", exact: true }).click();
+  await page
+    .getByRole("searchbox", { name: "Rechercher une demande" })
+    .fill("Amine");
+  await page.getByRole("button", { name: "Corriger", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Enregistrer les corrections" })
+    .click();
+  await page.getByRole("button", { name: "Clôturer…" }).click();
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await capture("demandes-mobile");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await capture("demandes");
   await page.getByRole("button", { name: "Confirmer", exact: true }).click();
   await page.getByRole("link", { name: "Télécharger le PNG" }).waitFor();
   await page.getByRole("button", { name: "Retour aux membres" }).click();

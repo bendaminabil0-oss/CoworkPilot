@@ -30,11 +30,15 @@ export function Form({
   fields,
   submit,
   button = "Enregistrer",
+  onFieldChange,
+  minimum,
 }: {
   title?: string;
   fields: Field[];
   submit: (p: Row) => Promise<any>;
   button?: string;
+  onFieldChange?: (name: string, value: string) => void;
+  minimum?: Record<string, number>;
 }) {
   const key = useRef("");
   const [ready, setReady] = useState(false);
@@ -74,6 +78,7 @@ export function Form({
               <select
                 name={key}
                 defaultValue={v?.[0]?.[0]}
+                onChange={(e) => onFieldChange?.(key, e.target.value)}
                 required={type === "select"}
               >
                 {v?.map(([id, name]: string[]) => (
@@ -82,6 +87,8 @@ export function Form({
                   </option>
                 ))}
               </select>
+            ) : type === "textarea" ? (
+              <textarea name={key} rows={5} required defaultValue={v} />
             ) : type === "checkbox" ? (
               <input type="checkbox" name={key} defaultChecked={!!v} />
             ) : (
@@ -89,7 +96,14 @@ export function Form({
                 name={key}
                 type={type.replace("?", "")}
                 required={!type.includes("?")}
-                step={type === "number" ? ".01" : undefined}
+                min={minimum?.[key]}
+                step={
+                  minimum?.[key] === 1
+                    ? 1
+                    : type === "number"
+                      ? ".01"
+                      : undefined
+                }
                 defaultValue={v}
               />
             )}

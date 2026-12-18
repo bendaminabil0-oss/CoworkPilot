@@ -1,0 +1,244 @@
+.admissions {
+  max-width: 1180px;
+  container-type: inline-size;
+}
+.admissions .ad-bar,
+.ad-bar [role="group"],
+.ad-actions,
+.admissions h2,
+.ad-code a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admissions .ad-bar {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.ad-bar [role="group"] {
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 13px;
+}
+body .admissions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  min-height: 44px;
+  border-radius: 9px;
+  padding: 10px 16px;
+}
+body
+  .admissions
+  :is(.ad-bar button, .ad-actions button, .ad-light, .ad-list button) {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+}
+body .admissions .ad-bar button[aria-pressed="true"] {
+  background: var(--dark-red);
+  color: white;
+}
+body
+  .admissions
+  :is(.ad-bar button, .ad-actions button, .ad-light, .ad-list button):hover:not(
+    [aria-pressed="true"]
+  ) {
+  background: var(--rose-soft);
+  color: var(--dark-red);
+}
+.ad-layout:not([hidden]),
+.ad-queue,
+.ad-fields {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.admissions :is(.ad-layout > form, aside, section) {
+  margin: 0;
+  padding: clamp(16px, 2.3vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  box-shadow: var(--shadow);
+}
+.pilot-console .admissions h2 {
+  font-weight: 650;
+  font-size: 20px;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.admissions p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 6px 0 0;
+}
+.admissions .ad-fields {
+  margin: 24px 0;
+  gap: 18px;
+}
+.admissions input:not([type="checkbox"]),
+.admissions select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #d7d2d4;
+  font-size: 16px;
+  font-weight: 400;
+  background: white;
+}
+.admissions .ad-fields label {
+  min-width: 0;
+  gap: 7px;
+}
+.admissions .ad-fields label:has(input[type="checkbox"]) {
+  grid-column: 1/-1;
+  font-weight: 450;
+  color: var(--muted);
+  margin-block: -6px;
+}
+.ad-layout > form > button {
+  width: 100%;
+}
+.ad-code img {
+  display: block;
+  margin: 14px auto;
+  max-width: 100%;
+  height: auto;
+}
+.ad-code a {
+  justify-content: center;
+  font-size: 14px;
+  min-height: 44px;
+  font-weight: 550;
+}
+.ad-code a[download] {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  text-decoration: none;
+}
+.admissions .ad-queue aside {
+  padding: 14px;
+}
+.ad-list {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  max-height: 175px;
+  overflow: auto;
+}
+body .admissions .ad-list button {
+  align-items: start;
+  text-align: left;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+}
+.ad-list small {
+  font-weight: 450;
+}
+body .admissions .ad-list button[aria-pressed="true"] {
+  background: var(--rose-soft);
+  color: var(--dark-red);
+  border-color: var(--rose-line);
+}
+.ad-queue dl {
+  margin: 18px 0 24px;
+}
+.ad-queue dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+  font-size: 14px;
+}
+.ad-queue dt {
+  color: var(--muted);
+}
+.ad-queue dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.ad-actions {
+  margin-top: 14px;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+body .admissions .ad-queue form {
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+.admissions .ad-match,
+.admissions > p[role="alert"] {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  background: var(--rose-soft);
+  color: var(--dark-red);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.ad-empty {
+  text-align: center;
+}
+.ad-empty h2 {
+  justify-content: center;
+}
+.ad-empty button {
+  margin-top: 20px;
+}
+@container (min-width:800px) {
+  .ad-layout:has(.ad-code) {
+    grid-template-columns: minmax(0, 2fr) minmax(270px, 1fr);
+  }
+  .ad-queue {
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+  }
+  .ad-list {
+    max-height: 55vh;
+  }
+  .ad-layout > form > button {
+    width: auto;
+  }
+}
+@container (min-width:560px) {
+  .ad-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:480px) {
+  .ad-bar > button span {
+    display: none;
+  }
+  body .admissions .ad-bar button {
+    font-size: 13px;
+    gap: 5px;
+    padding: 8px;
+  }
+  .ad-bar > button {
+    width: 44px;
+  }
+  .ad-queue section > button {
+    width: 100%;
+  }
+}
+@container (max-width:330px) {
+  .ad-bar [role="group"] svg {
+    display: none;
+  }
+}

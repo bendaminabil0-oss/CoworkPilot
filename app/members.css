@@ -603,3 +603,88 @@ body .pilot-console .member-record-picker button {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
   }
 }
+
+.member-profile-columns {
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 370px);
+}
+.record-side,
+.record-view:not([hidden]),
+.member-manage {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+.record-side .member-card-panel {
+  position: static;
+  scroll-margin-top: 14px;
+}
+.record-side .member-profile-contact {
+  grid-template-columns: minmax(0, 1fr);
+}
+.record-switch {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+}
+body .pilot-console .record-switch button {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  padding: 0 2px;
+  min-height: 46px;
+  font-size: 14px;
+}
+body .pilot-console .record-switch button[aria-pressed="true"] {
+  color: var(--plum);
+  border-color: var(--brick-red);
+}
+.pilot-console .member-section-heading {
+  justify-content: space-between;
+}
+.pilot-console .record-add {
+  font-size: 14px;
+  min-height: 44px;
+  gap: 8px;
+}
+.pilot-console .member-manage .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pilot-console .member-manage .fields label:has(select[name="plan"]) {
+  grid-column: 1/-1;
+}
+.pilot-console .member-preferences {
+  margin: 0;
+  padding-block: 6px;
+}
+.pilot-console .record-side .actions a + a,
+.pilot-console .record-side .actions a + button,
+.pilot-console .record-side .member-card-actions button {
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.pilot-console
+  .record-side
+  .member-card-actions
+  button:last-child:not(:only-child) {
+  color: var(--brick-red);
+}
+@media (max-width: 960px) {
+  .member-profile-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .record-side .member-card-panel .memberCard {
+    max-width: 370px;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 600px) {
+  .pilot-console .member-manage .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .record-switch {
+    gap: 12px;
+  }
+}

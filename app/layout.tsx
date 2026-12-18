@@ -4,6 +4,7 @@ import "./palette.css";
 import "./style.css";
 import "./design.css";
 import "./console.css";
+import "./admissions.css";
 import "./members.css";
 import "./landing.css";
 import "./settings.css";
