@@ -1,6 +1,7 @@
 "use client";
 import { Password } from "./auth";
 import { Trends } from "./trends";
+import { AccessForm } from "./access-form";
 import { Admissions } from "./admissions";
 import { Catalogue } from "./catalogue";
 import { MobileInstall } from "./mobile-install";
@@ -11,7 +12,8 @@ import {
   summarizeMembers,
   type MemberSection,
 } from "./members";
-import { RoomCalendar } from "./room-calendar";
+import { Expenses } from "./expenses";
+import { Reservations } from "./reservations";
 import { BalanceBars, Ledger } from "./insights";
 import {
   ConsoleNavigation,
@@ -94,9 +96,6 @@ export default function Client({
     if (detail && !breakdown.current?.open) breakdown.current?.showModal();
   }, [detail]);
   const [kpi, K] = useState<Row>({}),
-    [range, R] = useState("semaine"),
-    [calendarDay, Day] = useState(localDay()),
-    [proof, Proof] = useState(""),
     [memberFilter, MF] = useState("tous");
   const space = (me.spaces || []).find((x: Row) => x.id === w) || {};
   const awaitingApproval =
@@ -160,7 +159,6 @@ export default function Client({
       I("");
       Q("");
       setManualSearch("");
-      Proof("");
       Contract([]);
       T(
         me.spaces?.find((x: Row) => x.id === w)?.role === "reception"
@@ -1110,50 +1108,11 @@ export default function Client({
                     }
                     manage={
                       <>
-                        <Form
-                          button="Valider l’accès"
-                          minimum={{ price: 0, paid: 0 }}
-                          title={
-                            arr("passes").some((p) => p.member_id === mid)
-                              ? "Renouveler ou ajouter un accès"
-                              : "Ajouter un accès"
-                          }
-                          fields={[
-                            [
-                              "plan",
-                              "Formule",
-                              "select",
-                              arr("plans").map((plan) => [
-                                plan.id,
-                                plan.label + " · " + money(plan.price),
-                              ]),
-                            ],
-                            ["start", "Début", "date", localDay()],
-                            [
-                              "end",
-                              "Fin de validité",
-                              "date",
-                              localDay(new Date(Date.now() + 30 * 86400000)),
-                            ],
-                            [
-                              "price",
-                              "Prix spécial (DH, facultatif)",
-                              "number?",
-                            ],
-                            ["paid", "Versé (DH)", "number", "0"],
-                            [
-                              "mode",
-                              "Mode de paiement",
-                              "select",
-                              ["Espèces", "Carte", "Virement"].map((v) => [
-                                v,
-                                v,
-                              ]),
-                            ],
-                          ]}
+                        <AccessForm
+                          plans={arr("plans")}
+                          renewal={arr("passes").some((p) => p.member_id === mid)}
                           submit={(p) => run("sell", { ...p, member: mid })}
                         />
-
                         <details className="members-panel member-preferences">
                           <summary>Groupe et préférences</summary>
                           <Form
@@ -1316,107 +1275,15 @@ export default function Client({
                 </>
               )}
               {tab === "Réservations" && (
-                <>
-                  <div className="actions">
-                    <label>
-                      Planning du
-                      <input
-                        type="date"
-                        value={calendarDay}
-                        onChange={(e) => Day(e.target.value)}
-                      />
-                    </label>
-                    <select
-                      aria-label="Durée du planning"
-                      value={range}
-                      onChange={(e) => R(e.target.value)}
-                    >
-                      <option value="jour">Jour</option>
-                      <option value="semaine">Semaine</option>
-                    </select>
-                  </div>
-                  <RoomCalendar
-                    rooms={arr("rooms")}
-                    bookings={arr("bookings")}
-                    start={calendarDay}
-                    week={range === "semaine"}
-                  />
-                  <Form
-                    title="Réserver une salle"
-                    minimum={{ participants: 1, paid: 0 }}
-                    button="Confirmer la réservation"
-                    fields={[
-                      ["room", "Salle", "select", opts(arr("rooms"))],
-                      [
-                        "member",
-                        "Membre",
-                        "select?",
-                        [
-                          ["", "Client externe"],
-                          ...arr("members").map((m) => [
-                            m.id,
-                            m.first_name + " " + m.last_name,
-                          ]),
-                        ],
-                      ],
-                      [
-                        "pass",
-                        "Utiliser un crédit salle",
-                        "select?",
-                        [
-                          ["", "Aucun"],
-                          ...arr("passes")
-                            .filter((x) => x.granted_hours)
-                            .map((x) => [
-                              x.id,
-                              (arr("members").find((m) => m.id === x.member_id)
-                                ?.first_name || "") +
-                                " · " +
-                                x.granted_hours +
-                                " h",
-                            ]),
-                        ],
-                      ],
-                      ["contact", "Nom du client"],
-                      ["phone", "Téléphone"],
-                      ["participants", "Participants", "number", 1],
-                      ["start", "Début", "datetime-local"],
-                      ["end", "Fin", "datetime-local"],
-                      ["paid", "Acompte DH", "number", 0],
-                    ]}
-                    submit={(p) =>
-                      run("book", {
-                        ...p,
-                        start: casablancaInstant(p.start),
-                        end: casablancaInstant(p.end),
-                      })
-                    }
-                  />
-                  {arr("bookings")
-                    .filter(
-                      (x) =>
-                        localDay(new Date(x.ends)) >= calendarDay &&
-                        localDay(new Date(x.starts)) <
-                          localDay(
-                            new Date(
-                              Date.parse(calendarDay + "T12:00:00Z") +
-                                (range === "jour" ? 1 : 7) * 86400000,
-                            ),
-                          ),
-                    )
-                    .map((x) => (
-                      <article key={x.id}>
-                        {arr("rooms").find((r) => r.id === x.room_id)?.label} ·{" "}
-                        {date(x.starts)} → {date(x.ends)} · {x.contact} ·{" "}
-                        {labels[x.state] || x.state}
-                        <button
-                          onClick={click(() => run("cancel", { id: x.id }))}
-                        >
-                          Annuler
-                        </button>
-                      </article>
-                    ))}
-                </>
+                <Reservations
+                  key={w}
+                  bookings={arr("bookings")}
+                  rooms={arr("rooms")}
+                  members={arr("members")}
+                  passes={arr("passes")}
+                  moves={arr("hour_moves")}
+                  run={run}
+                />
               )}
               {tab === "Caisse" && (
                 <>
@@ -1541,89 +1408,7 @@ export default function Client({
                   </article>
                 ))}
               {tab === "Dépenses" && (
-                <>
-                  <h2>
-                    Payé ce mois ·{" "}
-                    {money(
-                      sum(
-                        arr("expenses").filter(
-                          (x) =>
-                            x.paid_at &&
-                            localDay(new Date(x.paid_at)).slice(0, 7) ===
-                              today.slice(0, 7),
-                        ),
-                        "amount",
-                      ),
-                    )}
-                  </h2>
-                  <label>
-                    Justificatif (PDF, PNG, JPEG)
-                    <input
-                      type="file"
-                      accept="application/pdf,image/png,image/jpeg"
-                      onChange={async (e) => {
-                        let f = e.target.files?.[0];
-                        if (f) {
-                          let d = new FormData();
-                          d.append("file", f);
-                          try {
-                            let r = await fetch("/api/media?w=" + w, {
-                              method: "POST",
-                              body: d,
-                            }).then((r) => r.json());
-                            if (r.error) throw Error(r.error);
-                            Proof(r.key);
-                          } catch (x) {
-                            E(String(x));
-                          }
-                        }
-                      }}
-                    />
-                  </label>
-                  <Form
-                    title="Saisir une charge"
-                    minimum={{ amount: 0.01 }}
-                    button="Ajouter la dépense"
-                    fields={[
-                      ["category", "Catégorie"],
-                      ["amount", "Montant (DH)", "number"],
-                      ["date", "Date", "date", localDay()],
-                      ["mode", "Mode de paiement"],
-                      [
-                        "state",
-                        "Statut",
-                        "select",
-                        [
-                          ["paid", "Payée"],
-                          ["due", "À payer"],
-                        ],
-                      ],
-                    ]}
-                    submit={async (p) => {
-                      await run("expense", { ...p, proof });
-                      Proof("");
-                    }}
-                  />
-                  {arr("expenses").map((x) => (
-                    <article key={x.id}>
-                      {x.category} · {money(x.amount)}{" "}
-                      {x.state === "due" && (
-                        <Form
-                          fields={[["mode", "Mode de règlement"]]}
-                          submit={(p) =>
-                            run("settleExpense", { ...p, id: x.id })
-                          }
-                          button="Marquer payée"
-                        />
-                      )}
-                      {x.proof && (
-                        <a href={"/api/media?w=" + w + "&key=" + x.proof}>
-                          Justificatif
-                        </a>
-                      )}
-                    </article>
-                  ))}
-                </>
+                <Expenses key={w} workspace={w} items={arr("expenses")} run={run} />
               )}
               {tab === "Annonces" && (
                 <>

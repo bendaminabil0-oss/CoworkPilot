@@ -258,6 +258,31 @@ try {
     .getByRole("button", { name: "Ajouter un accès", exact: true })
     .click();
   await page.locator('#member-access select[name="plan"]:focus').waitFor();
+  {
+    const access = page.locator(".access-sale");
+    const planChoice = access.locator("select[name=plan]");
+    const initialPlan = await planChoice.inputValue();
+    const price = access.locator("input[name=price]");
+    const days = access.locator("input[name=days]");
+    const start = access.locator("input[name=start]");
+    const end = access.locator("input[name=end]");
+    const originalStart = await start.inputValue();
+    await start.fill("2026-12-18");
+    assert.equal(await end.inputValue(), "2026-12-27");
+    assert.equal(await price.isEditable(), false);
+    await access.getByText("Cas exceptionnel").click();
+    await days.fill("12");
+    await price.fill("650");
+    assert.equal(await end.inputValue(), "2026-12-29");
+    await access.getByText("Revenir à la formule").click();
+    assert.equal(await days.inputValue(), "10");
+    assert.equal(Number(await price.inputValue()), 800);
+    await planChoice.selectOption({ index: 1 });
+    assert.equal(Number(await price.inputValue()), 150);
+    assert.equal(await end.inputValue(), "2026-12-18");
+    await planChoice.selectOption(initialPlan);
+    await start.fill(originalStart);
+  }
   await page.getByLabel("Versé (DH)").scrollIntoViewIfNeeded();
   await capture("ajout-acces");
   await page.getByLabel("Versé (DH)").fill("500");
@@ -590,6 +615,107 @@ try {
       .count(),
     0,
   );
+  await page.setViewportSize({ width: 390, height: 844 });
+  const bookClick = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await bookClick("Réservations");
+  assert.equal(await page.locator(".roomCalendar, .booking-steps").count(), 0);
+  await bookClick("Nouvelle réservation");
+  const wizard = page.locator(".booking-steps");
+  await wizard
+    .getByRole("combobox", { name: "Salle", exact: true })
+    .selectOption({ index: 1 });
+  await wizard.getByLabel("Début").fill("2030-06-10T10:00");
+  await wizard.getByLabel("Fin", { exact: true }).fill("2030-06-10T12:00");
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await capture("reservation-creneau");
+  await bookClick("Continuer");
+  await wizard.getByLabel("Nom du client").fill("Client test");
+  await wizard.getByLabel("Téléphone").fill("0612345678");
+  await bookClick("Continuer");
+  await bookClick("Précédent");
+  assert.equal(
+    await wizard.getByLabel("Nom du client").inputValue(),
+    "Client test",
+  );
+  await bookClick("Continuer");
+  await wizard.getByLabel("Acompte (DH)").fill("50");
+  await wizard.getByText("100 DH", { exact: true }).waitFor();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await capture("reservation-paiement");
+  await bookClick("Confirmer la réservation");
+  await page.locator(".booking-row").getByText("Client test").waitFor();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await capture("reservations");
+  await bookClick("Nouvelle réservation");
+  await wizard
+    .getByRole("combobox", { name: "Salle", exact: true })
+    .selectOption({ index: 1 });
+  await wizard.getByLabel("Début").fill("2030-06-10T10:30");
+  await wizard.getByLabel("Fin", { exact: true }).fill("2030-06-10T11:00");
+  await wizard.getByText(/déjà réservée/).waitFor();
+  assert.ok(
+    await wizard.getByRole("button", { name: "Continuer" }).isDisabled(),
+  );
+  await bookClick("Dépenses");
+  const charges = page.locator(".expense-grid article");
+  assert.equal(await page.locator(".expense-steps").count(), 0);
+  for (const [category, value, status] of [
+    ["Loyer", "4500", "paid"],
+    ["Internet", "350", "due"],
+    ["Électricité", "620", "paid"],
+  ]) {
+    await bookClick("Ajouter une charge");
+    const form = page.locator(".expense-steps");
+    await form.getByLabel("Catégorie").fill(category);
+    await form.getByLabel("Montant (DH)").fill(value);
+    await form.getByRole("combobox", { name: "Statut" }).selectOption(status);
+    if (status === "due") await capture("depense-details");
+    await bookClick("Continuer");
+    if (status === "due") {
+      await form
+        .locator("input[type=file]")
+        .setInputFiles({
+          name: "facture.png",
+          mimeType: "image/png",
+          buffer: PNG.sync.write(new PNG({ width: 8, height: 8 })),
+        });
+      await bookClick("Précédent");
+      assert.equal(await form.getByLabel("Catégorie").inputValue(), category);
+      await bookClick("Continuer");
+      await form.getByText("facture.png").waitFor();
+      await capture("depense-validation");
+    }
+    await bookClick("Enregistrer la charge");
+    await charges.getByText(category, { exact: true }).waitFor();
+  }
+  await capture("depenses");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await capture("depenses-mobile");
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.getByLabel("Filtrer par statut").selectOption("due");
+  assert.equal(await charges.count(), 1);
+  const fileUrl = await charges
+    .getByRole("link", { name: "Justificatif" })
+    .getAttribute("href");
+  assert.ok((await page.request.get(base + fileUrl)).ok());
+  await bookClick("Marquer payée");
+  await bookClick("Confirmer le paiement");
+  await page.getByText("Aucune charge trouvée").waitFor();
+  await bookClick("Effacer les filtres");
+  await charges.filter({ hasText: "Internet" }).getByText("Payée").waitFor();
   await guest.goto(base + "/connexion");
   await guest.getByLabel("Adresse e-mail").fill("admin@pilot.test");
   await guest

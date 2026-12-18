@@ -1,0 +1,208 @@
+.booking-page,
+.booking-steps {
+  min-width: 0;
+  color: var(--ink);
+}
+.booking-bar,
+.booking-actions,
+.booking-steps li,
+.booking-page button,
+.booking-steps button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.booking-bar,
+.booking-actions {
+  flex-wrap: wrap;
+}
+.booking-bar {
+  margin-bottom: 18px;
+}
+.booking-bar button,
+.booking-actions button[type="submit"] {
+  margin-inline-start: auto;
+}
+.booking-bar :is(input, select) {
+  min-height: 44px;
+  font-size: 14px;
+  min-width: 0;
+}
+.booking-list {
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: white;
+}
+.booking-empty {
+  text-align: center;
+  padding: 68px 12px;
+  color: var(--muted);
+}
+.booking-empty h2 {
+  font-size: 18px;
+  margin: 12px auto;
+}
+.booking-empty button {
+  margin: auto;
+}
+.booking-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.25fr 1fr 1.4fr 0.8fr auto;
+  padding: 18px 22px;
+  gap: 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.booking-row + .booking-row {
+  border-top: 1px solid var(--line);
+}
+.booking-row small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.booking-row span {
+  justify-self: start;
+  background: #f3f2f2;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.booking-row span[data-state="À venir"],
+.booking-row span[data-state="En cours"] {
+  background: #e6f7ef;
+  color: #116147;
+}
+.booking-row span[data-state="Annulée"] {
+  background: var(--warm);
+  color: var(--brick-red);
+}
+body .pilot-console button.booking-muted {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  min-height: 44px;
+}
+body .pilot-console button.booking-muted:hover {
+  background: var(--warm);
+  color: var(--dark-red);
+}
+.booking-steps {
+  max-width: 790px;
+  margin: auto;
+}
+.booking-steps form {
+  padding: clamp(16px, 3vw, 32px);
+  background: white;
+}
+.booking-steps h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.booking-steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0;
+  gap: 8px;
+  margin: 24px 0;
+}
+.booking-steps li {
+  padding-bottom: 14px;
+  border-bottom: 3px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.booking-steps li b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  background: #f5f3f3;
+}
+.booking-steps li:is([aria-current], [data-done="true"]) {
+  border-color: var(--brick-red);
+  color: var(--brick-red);
+}
+.booking-steps li[aria-current] b {
+  background: var(--brick-red);
+  color: white;
+}
+.pilot-console:is(.tab-Réservations, .tab-Dépenses) .booking-steps .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.booking-steps summary {
+  padding: 12px 0;
+  cursor: pointer;
+  color: var(--brick-red);
+  font-weight: 550;
+}
+.booking-steps dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+.booking-steps dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-weight: 600;
+}
+.booking-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 20px;
+}
+.booking-steps [role="alert"] {
+  color: var(--dark-red);
+  background: var(--warm);
+  padding: 12px;
+}
+@media (max-width: 900px) {
+  .booking-row {
+    grid-template-columns: 1fr 1fr;
+    padding: 16px;
+  }
+  .booking-row > div:last-child {
+    grid-column: 1/-1;
+  }
+  .booking-row > div:empty {
+    display: none;
+  }
+  .booking-bar > * {
+    flex: 1 1 170px;
+    justify-content: center;
+  }
+}
+@media (max-width: 700px) {
+  .pilot-console:is(.tab-Réservations, .tab-Dépenses) .booking-steps .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .booking-steps li {
+    flex-direction: column;
+    text-align: center;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .booking-steps form button {
+    justify-content: center;
+  }
+  .booking-actions button[type="submit"] {
+    order: -1;
+  }
+  .booking-bar button {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .booking-steps input {
+    max-width: 100%;
+    appearance: none;
+  }
+}

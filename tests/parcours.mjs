@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { action } from "../server/actions.mjs";
 import { database } from "../server/db.mjs";
-import { localDay } from "../lib/rules.mjs";
+import { localDay, planEnd } from "../lib/rules.mjs";
 process.env.PILOT_DB = "memory://";
 test("Deux coworkings, cycle commercial, dossier Sara et concurrence", async () => {
   const login = async (name) =>
@@ -181,6 +181,30 @@ test("Deux coworkings, cycle commercial, dossier Sara et concurrence", async () 
   await assert.rejects(
     cmd("refund", { id: original.id, amount: 1, reason: "Déjà remboursé" }),
   );
+  const carnet = s.plans.find((x) => x.kind === "carnet");
+  const override = {
+    member: m.id,
+    plan: carnet.id,
+    exceptional: true,
+    days: 12,
+    price: 650,
+    paid: 0,
+    start: "2027-03-01",
+    end: "2027-03-31",
+  };
+  await assert.rejects(cmd("sell", { ...override, days: 0 }));
+  await assert.rejects(cmd("sell", { ...override, end: "2027-03-10" }));
+  const pass = await cmd("sell", override);
+  assert.equal(pass.granted_days, 12);
+  const after = await cmd("state");
+  assert.equal(
+    Number(after.lines.find((l) => l.id === pass.line_id).unit_price),
+    650,
+  );
+  assert.deepEqual(
+    after.plans.find((x) => x.id === carnet.id),
+    carnet,
+  );
   await cmd("reissue", { id: m.id });
   assert.equal(
     (await cmd("scan", { code: card.digest })).status,
@@ -190,4 +214,13 @@ test("Deux coworkings, cycle commercial, dossier Sara et concurrence", async () 
   await action("logout", {}, fresh.token);
   await assert.rejects(action("me", {}, fresh.token));
   await (await database()).close();
+});
+
+test("Dates inclusives des accès", () => {
+  assert.equal(planEnd({ kind: "mensuel" }, "2028-01-31"), "2028-02-29");
+  assert.equal(planEnd({ kind: "mensuel" }, "2026-12-01"), "2026-12-31");
+  assert.equal(
+    planEnd({ kind: "carnet", days: 10 }, "2026-12-28"),
+    "2027-01-06",
+  );
 });

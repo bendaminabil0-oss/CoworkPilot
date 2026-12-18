@@ -652,60 +652,10 @@ body .pilot-console {
   font-size: clamp(23px, 2vw, 29px);
 }
 .pilot-console .console-rail {
-  border-radius: 16px;
-}
-body .pilot-console .console-rail button:not([aria-current]) {
-  color: var(--muted);
-  border-color: transparent;
-  background: transparent;
-}
-body .pilot-console .console-rail button:not([aria-current]):hover {
-  background: var(--warm);
-  color: var(--plum);
-}
-@media (min-width: 701px) {
-  body .pilot-console {
-    --console-edge: 16px;
-    --console-gap: 22px;
-    --console-rail: 104px;
-  }
-  .console-rail-links {
-    gap: 3px;
-  }
-  body .pilot-console .console-rail button {
-    width: 90px;
-    height: 56px;
-    gap: 4px;
-    align-content: center;
-    border-radius: 10px;
-  }
-  .console-rail-links button span {
-    display: block;
-    font-size: 11px;
-  }
-  .pilot-console .console-rail-mark {
-    display: none;
-  }
-}
-@media (min-width: 1180px) {
-  body .pilot-console {
-    --console-rail: 184px;
-  }
-  body .pilot-console .console-rail button {
-    display: flex;
-    justify-content: start;
-    padding-inline: 12px;
-    gap: 10px;
-    width: 164px;
-    height: 46px;
-  }
-  .console-rail-links button span {
-    font-size: 14px;
-    font-weight: 580;
-  }
-  .pilot-console .console-rail {
-    padding-top: 14px;
-  }
+  --rose-paper: #fff9f7;
+  --rose-surface: #fffdfc;
+  --line: #f0dbd7;
+  --shadow: 0 7px 22px #78432c08;
 }
 .pilot-console form .fields,
 .pilot-console .work-filters {
@@ -773,23 +723,6 @@ body .pilot-console .console-rail button:not([aria-current]):hover {
   }
 }
 @media (max-width: 700px) {
-  .pilot-console .console-rail {
-    margin: 0 0 10px;
-  }
-  .pilot-console .console-rail-links {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 3px;
-  }
-  body .pilot-console .console-rail button {
-    width: 100%;
-    justify-content: center;
-    border-radius: 8px;
-  }
-  .console-rail-links button span {
-    font-size: clamp(9px, 2.7vw, 12px);
-  }
   .pilot-console .console-heading {
     margin-block: 12px;
   }

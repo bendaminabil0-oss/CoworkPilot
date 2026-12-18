@@ -1,0 +1,144 @@
+.expense-head,
+.expense-heading,
+.expense-links,
+.expense-filters,
+.expenses button,
+.expense-date,
+.expense-links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.expense-head,
+.expense-heading,
+.expense-links {
+  justify-content: space-between;
+}
+.expense-head,
+.expense-links,
+.expense-filters {
+  flex-wrap: wrap;
+}
+.expense-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.expense-head strong {
+  margin-left: 8px;
+  color: var(--ink);
+  font-size: 20px;
+}
+.expense-filters {
+  margin-top: 22px;
+}
+.expense-filters > * {
+  font-size: 15px;
+  min-height: 44px;
+}
+.expense-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+.pilot-console .expense-grid article,
+.expense-empty {
+  margin: 0;
+  padding: 22px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.expense-empty {
+  text-align: center;
+  padding-block: 64px;
+  color: var(--muted);
+  margin-top: 18px;
+}
+.expense-empty button {
+  margin: auto;
+}
+.pilot-console .expense-heading h2,
+.expense-empty h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.expense-heading span {
+  flex: none;
+  font-size: 12px;
+  font-weight: 650;
+  border-radius: 20px;
+  padding: 5px 10px;
+  background: #f2f1f1;
+}
+.expense-heading [data-state="paid"] {
+  color: #086344;
+  background: #e6f7ef;
+}
+.expense-heading [data-state="due"] {
+  color: #854407;
+  background: #fff2d9;
+}
+.expense-value {
+  display: block;
+  margin: 20px 0 10px;
+  font-size: 27px;
+  letter-spacing: -0.03em;
+}
+.expense-date {
+  color: var(--muted);
+  font-size: 14px;
+}
+.expense-links {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.expense-links a,
+.expense-links button {
+  font-size: 14px;
+  min-height: 44px;
+}
+.pilot-console .expense-grid form {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+.expense-grid form button {
+  margin-top: 10px;
+  width: 100%;
+  justify-content: center;
+}
+.expense-steps ol {
+  grid-template-columns: 1fr 1fr;
+}
+.expense-steps dd,
+.expense-links strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.expense-file {
+  padding: 16px;
+  border: 1px dashed #bfb7b7;
+  border-radius: 10px;
+  background: var(--paper);
+  gap: 10px;
+}
+.expense-file input {
+  min-width: 0;
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .expense-head button,
+  .expense-filters > * {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -3,7 +3,7 @@ import { configFor, sendTemplate } from "./providers.mjs";
 import { database, password, hash, remote } from "./db.mjs";
 import { createHmac, randomUUID, randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { phone, localDay, casablancaInstant } from "../lib/rules.mjs";
+import { phone, localDay, casablancaInstant, planEnd } from "../lib/rules.mjs";
 const required = (s, msg = "Champ obligatoire") => {
   if (s == null || String(s).trim() === "") throw Error(msg);
   return String(s).trim();
@@ -1175,7 +1175,19 @@ export async function action(op, p = {}, token = "") {
             p.member,
           );
           if (!m || !plan) fail("Membre ou formule introuvable");
-          let price = p.price || plan.price,
+          const special = p.exceptional === true;
+          const start = p.start || day;
+          const days = special && plan.kind === "carnet" ? Number(p.days) : plan.days;
+          const hours = special && plan.kind === "salle" ? amount(p.hours) : plan.hours;
+          if (plan.kind === "carnet" && (!Number.isSafeInteger(days) || days < 1))
+            fail("Nombre de jours invalide");
+          if (plan.kind === "salle" && Number(hours) <= 0)
+            fail("Crédit horaire invalide");
+          const automaticEnd = planEnd(plan, start, days);
+          const end = special ? required(p.end) : automaticEnd;
+          if (!automaticEnd || end < start || (plan.kind === "carnet" && end < automaticEnd))
+            fail("La période est trop courte pour le nombre de jours accordés.");
+          let price = special ? amount(p.price) : plan.price,
             line = await sell(
               plan.label,
               price,
@@ -1183,24 +1195,12 @@ export async function action(op, p = {}, token = "") {
               plan.kind,
             );
           const settings = (await all("settings"))[0]?.config || {};
-          const monthlyEnd =
-            plan.kind === "mensuel"
-              ? (
-                  await one(
-                    "select ((($1::date + interval '1 month')::date) - case when extract(day from $1::date)=extract(day from $1::date+interval '1 month') then 1 else 0 end)::text d",
-                    p.start || day,
-                  )
-                ).d
-              : null;
           return add("passes", {
             member_id: m.id,
             plan_id: plan.id,
             line_id: line.id,
-            starts: p.start || day,
-            ends:
-              plan.kind === "jour"
-                ? p.start || day
-                : monthlyEnd || p.end || day,
+            starts: start,
+            ends: end,
             state:
               Number(price) === 0 ||
               (settings.activation === "total"
@@ -1208,8 +1208,8 @@ export async function action(op, p = {}, token = "") {
                 : Number(p.paid) > 0)
                 ? "enabled"
                 : "pending",
-            granted_days: plan.days,
-            granted_hours: plan.hours,
+            granted_days: days,
+            granted_hours: hours,
           });
         }
         if (op === "scan" || op === "enter" || op === "exit") {
