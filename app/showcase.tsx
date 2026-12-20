@@ -1,7 +1,60 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Check, ScanLine, ArrowRight, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, ScanLine, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import QRCode from "qrcode";
+
+export function LandingVideo() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
+  const label = muted ? "Activer le son" : "Couper le son";
+  const SoundIcon = muted ? VolumeX : Volume2;
+
+  function toggleSound() {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = !video.muted;
+    // Some browsers require a tap even for muted autoplay.
+    if (video.paused) {
+      video.play().catch(() => {
+        video.muted = true;
+      });
+    }
+  }
+
+  return (
+    <div className="landingVideoPlayer">
+      <video
+        ref={videoRef}
+        className="landingVideo"
+        aria-label="Cowork Pilot en une minute, en darija"
+        autoPlay
+        muted={muted}
+        loop
+        playsInline
+        onVolumeChange={(event) => setMuted(event.currentTarget.muted)}
+        poster="/pilot-poster.jpg"
+        src="/pilot-demo.mp4"
+      >
+        <track
+          kind="subtitles"
+          src="/pilot.vtt"
+          srcLang="ar-MA"
+          label="الدارجة المغربية"
+        />
+      </video>
+      <button
+        type="button"
+        className="landingVideoSound"
+        aria-label={label}
+        title={label}
+        onClick={toggleSound}
+      >
+        <SoundIcon size={19} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 export function ScanDemo() {
   const [step, setStep] = useState(0);
   const [qr, setQr] = useState("");
@@ -50,39 +103,6 @@ export function ScanDemo() {
           {buttons[step]}
         </button>
       </div>
-    </div>
-  );
-}
-export function Offers() {
-  const [offers, S] = useState<
-    {
-      id: string;
-      name: string;
-      price: number;
-      limits?: { trial_days?: number };
-    }[]
-  >([]);
-  useEffect(() => {
-    fetch("/api/action", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ op: "offers" }),
-    })
-      .then((r) => r.json())
-      .then((x) => Array.isArray(x) && S(x))
-      .catch(() => {});
-  }, []);
-  return (
-    <div>
-      {offers.map((o) => (
-        <p key={o.id}>
-          <b>{o.name}</b> · {Number(o.price)} DH
-          {o.limits?.trial_days ? ` · ${o.limits.trial_days} jours` : ""}
-        </p>
-      ))}
-      <a className="btn" href="/tarifs">
-        Consulter les tarifs <ArrowRight size={16} />
-      </a>
     </div>
   );
 }

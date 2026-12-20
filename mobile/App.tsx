@@ -248,8 +248,8 @@ function Reception({
                     onChangeText={setPhone}
                   />
                   <Text>
-                    L’essai de 7 jours débute après l’approbation de votre
-                    demande.
+                    Votre essai de 7 jours ou votre abonnement commence dès la
+                    validation de votre demande.
                   </Text>
                 </>
               )}

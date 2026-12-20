@@ -134,7 +134,6 @@ export default function Client({
   }
   useEffect(() => {
     (async () => {
-      if (page === "tarifs") D({ offers: await req("offers") });
       if (page === "app") {
         let m = await req("me");
         if (m.admin && !m.spaces.length) {
@@ -345,19 +344,6 @@ export default function Client({
   }
   const [contract, Contract] = useState<Row[]>([]);
   let body;
-  if (page === "tarifs")
-    body = (
-      <>
-        <h1>Les offres Cowork Pilot</h1>
-        {data.offers?.map((x: Row) => (
-          <article key={x.id}>
-            <h2>{x.name}</h2>
-            <p>{money(x.price)}</p>
-            <a href={"/creer?offre=" + x.id}>Sign Up</a>
-          </article>
-        ))}
-      </>
-    );
   if (page === "carte") body = <Card token={slug!} />;
   if (page === "admin")
     body = (
@@ -1686,6 +1672,7 @@ export default function Client({
                     {arr("subscriptions").map((subscription) => (
                       <div key={subscription.id}>
                         <dt>
+                          {subscription.plan_name} ·{" "}
                           {labels[subscription.state] || subscription.state}
                         </dt>
                         <dd>

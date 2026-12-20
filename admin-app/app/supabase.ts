@@ -23,7 +23,7 @@ export async function adminSession() {
   return (await cookies()).get(sessionCookie)?.value;
 }
 
-export async function confirmTrialAccount(userId: string) {
+export async function confirmAccount(userId: string) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error("Activation Supabase indisponible.");

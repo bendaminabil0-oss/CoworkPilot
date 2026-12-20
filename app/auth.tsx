@@ -84,27 +84,27 @@ export default function Auth({
   const [applicationStatus, setApplicationStatus] = useState("");
   useEffect(() => setReady(true), []);
 
-  const trial = register && !invitation && !forgot;
+  const workspaceRequest = register && !invitation && !forgot;
   const title = applicationStatus
-    ? "Demande d’essai"
+    ? "Demande d’accès"
     : forgot
       ? "Mot de passe oublié"
-      : trial
+      : workspaceRequest
         ? "Créez votre espace"
         : register
           ? "Rejoignez votre équipe"
           : "Se connecter";
   const description = forgot
     ? "Renseignez votre adresse e-mail pour recevoir un lien de réinitialisation."
-    : trial
-      ? "Votre essai de 7 jours débute après l’approbation de votre demande."
+    : workspaceRequest
+      ? "Votre essai de 7 jours ou votre abonnement commence dès la validation de votre demande."
       : register
         ? "Utilisez l’adresse e-mail associée à votre invitation."
         : "Retrouvez les membres, les réservations et la caisse de votre espace.";
   const submitLabel = forgot
     ? "Envoyer le lien"
-    : trial
-      ? "Demander mon essai"
+    : workspaceRequest
+      ? "Envoyer ma demande"
       : register
         ? "Créer mon compte"
         : "Se connecter";
@@ -169,7 +169,7 @@ export default function Auth({
             }}
           >
             {register && !forgot && (
-              <div className={trial ? "accessFieldGrid" : undefined}>
+              <div className={workspaceRequest ? "accessFieldGrid" : undefined}>
                 <AccessField
                   label="Nom complet"
                   icon={UserRound}
@@ -178,7 +178,7 @@ export default function Auth({
                   autoComplete="name"
                   maxLength={120}
                 />
-                {trial && (
+                {workspaceRequest && (
                   <>
                     <AccessField
                       label="Nom du coworking"
@@ -303,7 +303,7 @@ export default function Auth({
             <p className="accessSwitch">
               {register ? "Déjà inscrit ?" : "Nouveau sur Cowork Pilot ?"}{" "}
               <a href={register ? "/connexion" : "/creer"}>
-                {register ? "Se connecter" : "Demander un essai"}
+                {register ? "Se connecter" : "Demander l’accès"}
               </a>
             </p>
           )}

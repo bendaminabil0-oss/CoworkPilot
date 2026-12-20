@@ -10,7 +10,6 @@ import {
   Wallet,
   Contact,
   MessageCircle,
-  Check,
   ChevronDown,
   Command,
   Layers3,
@@ -18,7 +17,8 @@ import {
 import { features } from "../../lib/content";
 import FeatureStory from "../feature-story";
 import { FeatureTour } from "../feature-tour";
-import { ScanDemo, Offers } from "../showcase";
+import { LandingVideo, ScanDemo } from "../showcase";
+import { Pricing } from "../pricing";
 import Client from "../ui";
 import Auth, { Password } from "../auth";
 import { AccessScreen } from "../access-screen";
@@ -55,7 +55,7 @@ function Header({ landing = false }: { landing?: boolean }) {
       label: "Fonctionnalités",
     },
     ...(landing ? [{ href: "#carte-membre", label: "Carte membre" }] : []),
-    { href: "/tarifs", label: "Tarifs" },
+    { href: landing ? "#tarifs" : "/tarifs", label: "Tarifs" },
     { href: "/#faq", label: "FAQ" },
   ];
   return (
@@ -187,17 +187,7 @@ function Home() {
               alt=""
               fetchPriority="high"
             />
-            <video
-              className="landingVideo"
-              aria-label="Cowork Pilot en une minute, en darija"
-              controls
-              playsInline
-              preload="none"
-              poster="/pilot-poster.jpg"
-              src="/pilot-demo.mp4"
-            >
-              <track kind="subtitles" src="/pilot.vtt" srcLang="ar-MA" label="الدارجة المغربية" />
-            </video>
+            <LandingVideo />
             <ScanDemo />
           </div>
         </section>
@@ -245,58 +235,7 @@ function Home() {
           </div>
         </section>
 
-        <section
-          className="landingPlans landingPanel"
-          aria-labelledby="landing-offers"
-        >
-          <h2 id="landing-offers">Votre essai de 7 jours</h2>
-          <p>
-            Envoyez votre demande. Les 7 jours commencent dès que notre équipe
-            valide votre espace.
-          </p>
-          <div className="landingPlanGrid">
-            <article className="landingPlanCard">
-              <h3>Gestion de votre coworking</h3>
-              <ul>
-                <li>
-                  <Check size={17} aria-hidden="true" /> Admissions, cartes et
-                  carnets
-                </li>
-                <li>
-                  <Check size={17} aria-hidden="true" /> Planning des salles et
-                  acomptes
-                </li>
-                <li>
-                  <Check size={17} aria-hidden="true" /> Caisse, charges et
-                  indicateurs
-                </li>
-              </ul>
-              <Offers />
-            </article>
-            <article className="landingPlanCard">
-              <h3>La réception dans votre poche</h3>
-              <p>Retrouvez les outils de réception sur iOS et Android.</p>
-              <ul>
-                <li>
-                  <Check size={17} aria-hidden="true" /> Valider une arrivée
-                  avec la caméra
-                </li>
-                <li>
-                  <Check size={17} aria-hidden="true" /> Consulter une fiche
-                  membre
-                </li>
-                <li>
-                  <Check size={17} aria-hidden="true" /> Enregistrer un
-                  règlement
-                </li>
-              </ul>
-              <a className="btn" href="/fonctionnalites/mobile">
-                Voir l’application mobile{" "}
-                <ArrowRight size={17} aria-hidden="true" />
-              </a>
-            </article>
-          </div>
-        </section>
+        <Pricing />
 
         <section
           id="faq"
@@ -456,7 +395,13 @@ export default async function Page({
             conditions commerciales seront précisées avant publication.
           </p>
         </main>
-      ) : ["tarifs", "app", "admin", "carte"].includes(page) ? (
+      ) : page === "tarifs" ? (
+        <div className="landingPage">
+          <main className="landingMain pricingPage">
+            <Pricing standalone />
+          </main>
+        </div>
+      ) : ["app", "admin", "carte"].includes(page) ? (
         <Client page={page} slug={sub} />
       ) : (
         notFound()

@@ -24,7 +24,7 @@ Mot de passe commun du seed local : **Atlas-Pilot-2026**. La page Connexion ouvr
 
 ## Rejouer le parcours de Sara
 
-1. Sélectionner **S’inscrire** et remplir la demande d’essai. En mode local de démonstration, la première session ouvre le tableau de bord du gérant. Avec Supabase, les 7 jours commencent après validation de la demande par l’administration. Dans **Paramètres**, définir le nom du coworking, les horaires, le scanner et les tarifs. Pour rejoindre une équipe, ouvrir directement le lien d’invitation. Avec Supabase Auth, définir la Site URL sur l’origine publique du site pour recevoir les liens de récupération.
+1. Sélectionner **S’inscrire** et remplir la demande d’accès. En mode local de démonstration, la première session ouvre le tableau de bord du gérant. Avec Supabase, l’administration choisit la formule lors de l’approbation de la demande. Dans **Paramètres**, définir le nom du coworking, les horaires, le scanner et les tarifs. Pour rejoindre une équipe, ouvrir directement le lien d’invitation. Avec Supabase Auth, définir la Site URL sur l’origine publique du site pour recevoir les liens de récupération.
 2. Dans **Paramètres**, prévisualiser ou imprimer l’affiche. Ouvrir son lien dans un navigateur privé, renseigner Sara et son numéro. Dans **Admissions**, vérifier puis confirmer. Le chemin **Nouvelle admission** utilise la même opération de confirmation. Un téléphone déjà présent donne le choix entre rattachement et fiche distincte.
 3. Télécharger la carte de Sara ou ouvrir WhatsApp. Le QR personnel encode un identifiant opaque. Le lien de récupération et le QR d’inscription sont différents. La réémission désactive l’ancienne carte.
 4. Dans **Membres**, choisir Sara, puis **Ajouter un accès**, avec 500 DH versés. La fiche et la caisse indiquent 300 DH dus. Le premier règlement active l’accès par défaut. Le gérant peut exiger le règlement intégral.
@@ -45,7 +45,7 @@ Le premier démarrage initialise les migrations de `supabase/migrations` et `sup
 
 En mode Supabase, le serveur vérifie le jeton auprès de Supabase Auth. Les accès métier transitent par les routes Next et une connexion PostgreSQL serveur. Les écritures directes client sont fermées par privilèges et RLS. Les références composées incluent l’espace. Les justificatifs ont une limite de 5 Mio et sont stockés dans le bucket privé `cowork-proofs`, sous un préfixe par espace ; le téléchargement vérifie le rôle gérant. En mode embarqué, les fichiers résident dans le dossier local et passent par la même vérification HTTP.
 
-Le seed installe une offre de découverte et un essai de 14 journées locales pour les nouveaux espaces. Le Super Admin peut publier ou retirer des offres, changer un contrat, prolonger l’essai, régler une échéance ou suspendre un espace. Les dates et le statut sont contrôlés à chaque opération métier et à l’ouverture des formulaires et cartes publics. Les données restent présentes après suspension.
+Le catalogue comprend un essai gratuit de 7 jours, un abonnement mensuel à 249 DH et un abonnement annuel à 2 400 DH, soit 200 DH par mois. La [console d’administration](admin-app/README.md) active la formule choisie à la date d’approbation. Les dates et le statut sont contrôlés à chaque opération métier et à l’ouverture des formulaires et cartes publics. Les données restent présentes après suspension.
 
 ## Utiliser la réception mobile
 

@@ -15,6 +15,13 @@ const errors: Record<string, string> = {
   decision:
     "La décision n’a pas pu être enregistrée. Vérifiez l’état de la demande.",
   activation: "Le compte n’a pas pu être activé. La demande reste à valider.",
+  plan: "Choisissez une formule avant d’approuver la demande.",
+};
+type Plan = {
+  cycle: "trial" | "monthly" | "annual";
+  name: string;
+  price: number;
+  trial_days: number | null;
 };
 type Request = {
   id: string;
@@ -26,6 +33,8 @@ type Request = {
   status: "pending" | "approved" | "rejected";
   requested_at: string;
   decided_at: string | null;
+  plan_name: string | null;
+  ends: string | null;
 };
 const formatDate = new Intl.DateTimeFormat("fr-MA", {
   dateStyle: "medium",
@@ -44,18 +53,24 @@ export default async function Page({
     : "pending";
   const token = await adminSession();
   let requests: Request[] | null = null;
+  let plans: Plan[] = [];
   let error = Object.hasOwn(errors, query.error || "")
     ? errors[query.error!]
     : undefined;
   if (token) {
     try {
-      const result = await adminFetch(
-        "/rest/v1/rpc/cowork_admin_requests",
-        { status_filter: filter },
-        token,
-      );
-      if (result.ok) requests = await result.json();
-      else
+      const [result, catalog] = await Promise.all([
+        adminFetch(
+          "/rest/v1/rpc/cowork_admin_requests",
+          { status_filter: filter },
+          token,
+        ),
+        adminFetch("/rest/v1/rpc/cowork_admin_plans", {}, token),
+      ]);
+      if (result.ok && catalog.ok) {
+        plans = await catalog.json();
+        requests = await result.json();
+      } else
         error =
           result.status === 403
             ? errors.forbidden
@@ -66,6 +81,7 @@ export default async function Page({
       error = errors.unavailable;
     }
   }
+  const approvedPlan = plans.find((plan) => plan.cycle === query.notice);
   return (
     <>
       <header>
@@ -90,13 +106,13 @@ export default async function Page({
         {requests ? (
           <>
             <p>
-              Vérifiez les coordonnées avant de confirmer l’accès. L’approbation
-              lance les 7 jours d’essai.
+              Choisissez la formule convenue avec le responsable. L’accès
+              commence dès l’approbation.
             </p>
-            {["approved", "rejected"].includes(query.notice || "") && (
+            {(approvedPlan || query.notice === "rejected") && (
               <p className="notice" role="status">
-                {query.notice === "approved"
-                  ? "Accès validé. L’essai de 7 jours a commencé."
+                {approvedPlan
+                  ? `Accès validé. La formule « ${approvedPlan.name} » est active.`
                   : "Demande refusée."}
               </p>
             )}
@@ -104,7 +120,9 @@ export default async function Page({
               {Object.entries(filters).map(([value, label]) => (
                 <a
                   key={value}
-                  href={value === "pending" ? "/admin" : "/admin?filter=" + value}
+                  href={
+                    value === "pending" ? "/admin" : "/admin?filter=" + value
+                  }
                   aria-current={filter === value ? "page" : undefined}
                 >
                   {label}
@@ -114,7 +132,14 @@ export default async function Page({
             <section aria-label={filters[filter]} className="queue">
               {requests.map((request) => (
                 <article key={request.id}>
-                  <div>
+                  <div className="request-info">
+                    <span className="badge" data-status={request.status}>
+                      {request.status === "approved"
+                        ? "Approuvée"
+                        : request.status === "rejected"
+                          ? "Refusée"
+                          : "En attente"}
+                    </span>
                     <h2>{request.name}</h2>
                     <p>
                       {[request.applicant, request.email]
@@ -138,32 +163,69 @@ export default async function Page({
                           formatDate.format(new Date(request.decided_at))}
                     </small>
                   </div>
-                  <div className="request-controls">
-                    <span className="badge" data-status={request.status}>
-                      {request.status === "approved"
-                        ? "Approuvée"
-                        : request.status === "rejected"
-                          ? "Refusée"
-                          : "En attente"}
-                    </span>
-                    {request.status !== "approved" && (
-                      <form action={decide}>
-                        <input type="hidden" name="id" value={request.id} />
+                  {request.status === "approved" ? (
+                    <div className="request-contract">
+                      <strong>{request.plan_name}</strong>
+                      {request.ends && (
+                        <p>
+                          Échéance le{" "}
+                          {request.ends.split("-").reverse().join("/")}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <form className="request-controls" action={decide}>
+                      <input type="hidden" name="id" value={request.id} />
+                      <fieldset>
+                        <legend>Formule à activer</legend>
+                        <div className="plan-options">
+                          {plans.map((plan) => (
+                            <label key={plan.cycle}>
+                              <input
+                                type="radio"
+                                name="plan"
+                                value={plan.cycle}
+                                required
+                              />
+                              <span>
+                                {plan.cycle === "trial" ? "Essai" : plan.name}
+                              </span>
+                              <small>
+                                {plan.cycle === "trial"
+                                  ? `${plan.trial_days} jours gratuits`
+                                  : `${plan.price / (plan.cycle === "annual" ? 12 : 1)} DH / mois`}
+                              </small>
+                              {plan.cycle === "annual" && (
+                                <small>
+                                  {plan.price.toLocaleString("fr-FR")} DH / an
+                                </small>
+                              )}
+                            </label>
+                          ))}
+                        </div>
+                        {!plans.length && <p>Aucune formule publiée.</p>}
+                      </fieldset>
+                      <div className="request-actions">
+                        <button
+                          name="decision"
+                          value="approved"
+                          disabled={!plans.length}
+                        >
+                          Approuver
+                        </button>
                         {request.status === "pending" && (
                           <button
                             className="secondary"
                             name="decision"
                             value="rejected"
+                            formNoValidate
                           >
                             Refuser
                           </button>
                         )}
-                        <button name="decision" value="approved">
-                          Approuver
-                        </button>
-                      </form>
-                    )}
-                  </div>
+                      </div>
+                    </form>
+                  )}
                 </article>
               ))}
               {!requests.length && (

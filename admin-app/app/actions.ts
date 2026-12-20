@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import {
   adminFetch,
   adminSession,
-  confirmTrialAccount,
+  confirmAccount,
   sessionCookie,
 } from "./supabase";
 
@@ -58,12 +58,15 @@ export async function decide(form: FormData) {
   if (!access) return adminRedirect("/?error=session");
   const id = String(form.get("id") || "");
   const decision = form.get("decision");
+  const plan = decision === "approved" ? form.get("plan") : null;
   if (
     !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id) ||
     (decision !== "approved" && decision !== "rejected")
   )
     return adminRedirect("/?error=decision");
   if (decision === "approved") {
+    if (plan !== "trial" && plan !== "monthly" && plan !== "annual")
+      return adminRedirect("/?error=plan");
     const lookup = await request(
       "/rest/v1/rpc/cowork_admin_activation_target",
       {
@@ -74,7 +77,7 @@ export async function decide(form: FormData) {
     if (!lookup.ok) return adminRedirect("/?error=decision");
     const target = (await lookup.json()) as string | null;
     if (target) {
-      const confirmed = await confirmTrialAccount(target).catch(() => null);
+      const confirmed = await confirmAccount(target).catch(() => null);
       if (!confirmed?.ok) return adminRedirect("/?error=activation");
     }
   }
@@ -83,11 +86,12 @@ export async function decide(form: FormData) {
     {
       p_workspace_id: id,
       p_decision: decision,
+      p_plan: plan,
     },
     access,
   );
   if (!result.ok) return adminRedirect("/?error=decision");
-  return adminRedirect("/?notice=" + decision);
+  return adminRedirect("/?notice=" + (plan || decision));
 }
 
 export async function logout() {

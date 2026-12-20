@@ -20,6 +20,12 @@ try {
     }
   }
   await page.goto(base);
+  const pricing = page.getByRole("region", { name: "Tarifs Cowork Pilot" });
+  await pricing.getByText("Mensuel", { exact: true }).waitFor();
+  const prices = (await pricing.innerText()).replace(/\s+/g, " ");
+  assert.match(prices, /Essai découverte 7 jours Gratuit/);
+  assert.match(prices, /Mensuel 249 DH \/ mois/);
+  assert.match(prices, /Annuel 2 400 DH facturés par an 200 DH \/ mois/);
   await page.screenshot({ path: "/tmp/pilot-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "/tmp/pilot-mobile.png" });
@@ -60,7 +66,7 @@ try {
   await page
     .getByLabel("Confirmation du mot de passe")
     .fill("Reception-atlas-2026");
-  await page.getByRole("button", { name: "Demander mon essai" }).click();
+  await page.getByRole("button", { name: "Envoyer ma demande" }).click();
   await page.getByRole("region", { name: "Indicateurs principaux" }).waitFor();
   // Même compte que sur le web, sans accès aux cookies du navigateur.
   const mobile = async (op, data, token) => {

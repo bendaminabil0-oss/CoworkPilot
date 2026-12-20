@@ -23,4 +23,14 @@ Configurez DATABASE_URL et les trois variables Supabase du projet principal dans
 
 Appliquez les migrations depuis le dépôt principal avant de déployer les deux applications. Le droit d’administration repose sur l’identifiant Supabase Auth enregistré dans `pilot_private.admins`. La liste et les décisions sont contrôlées dans la base et chaque décision est inscrite dans le journal du coworking.
 
-Le formulaire présente le nom du responsable, l’e-mail, le téléphone, la ville et le nom du coworking dans la file **En attente**. Cliquez sur **Approuver** pour activer le compte et démarrer ses 7 jours d’essai. Le responsable se connecte avec le mot de passe choisi pendant l’inscription. Le parcours de demande fonctionne sans e-mail de confirmation. L’onglet **Refusées** permet de réexaminer une demande.
+Dans **En attente**, vérifiez les coordonnées du responsable et sélectionnez la formule convenue avant de cliquer sur **Approuver**.
+
+| Formule | Tarif | Durée |
+| --- | --- | --- |
+| Essai | Gratuit | 7 jours |
+| Mensuel | 249 DH par mois | 1 mois |
+| Annuel | 2 400 DH par an, soit 200 DH par mois | 1 an |
+
+L’accès commence le jour de l’approbation, à la date locale de Casablanca. Le responsable se connecte avec le mot de passe choisi pendant l’inscription, sans e-mail de confirmation. L’approbation ne déclenche aucun prélèvement. L’onglet **Approuvées** présente la formule et la date de fin. Vous pouvez refuser une demande sans choisir de formule, puis la réexaminer dans **Refusées**.
+
+Appliquez les migrations `202612200001_subscription_catalog.sql` et `202612200002_approval_plans.sql` dans cet ordre. Déployez les deux applications avec ces migrations, car la décision d’approbation exige désormais le paramètre `p_plan`.

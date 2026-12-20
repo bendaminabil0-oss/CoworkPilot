@@ -138,7 +138,7 @@ export async function action(op, p = {}, token = "") {
           );
           let j = await r.json();
           if (op === "login" && j.code === "email_not_confirmed")
-            fail("Connexion indisponible. Si vous avez demandé un essai, attendez la validation de votre demande.");
+            fail("Connexion indisponible. Si vous avez demandé un accès, attendez la validation de votre demande.");
           if (!r.ok) fail("Authentification refusée");
           return { token: j.access_token, verify: !j.access_token };
         }
@@ -629,7 +629,7 @@ export async function action(op, p = {}, token = "") {
         )
           fail("Droit gérant requis");
         return rows(
-          "select s.state,s.starts,s.ends,f.name from subscriptions s join saas_plans f on f.id=s.plan_id where workspace_id=$1",
+          "select s.state,s.starts::text,s.ends::text,f.name from subscriptions s join saas_plans f on f.id=s.plan_id where workspace_id=$1",
           w,
         );
       }
@@ -712,16 +712,20 @@ export async function action(op, p = {}, token = "") {
                   "staff",
                   "announcements",
                   "recipients",
-                  "subscriptions",
                 ]
               : []),
           ])
             o[t] = await all(t);
-          if (manager)
+          if (manager) {
+            o.subscriptions = await rows(
+              "select s.id,s.workspace_id,s.plan_id,s.state,s.starts::text,s.ends::text,p.name as plan_name from subscriptions s join saas_plans p on p.id=s.plan_id where s.workspace_id=$1",
+              w,
+            );
             o.staff = await rows(
               "select s.user_id,s.role,i.display_name from staff s join identities i on i.id=s.user_id where workspace_id=$1",
               w,
             );
+          }
           o.metaConfigured = !!configFor(w).meta;
           return o;
         }

@@ -66,6 +66,7 @@ try {
   await c.query(
     `create role anon;
      create role authenticated;
+     create role cowork_pilot_app;
      create schema auth;
      create table auth.users(id uuid primary key, email text, raw_app_meta_data jsonb, email_confirmed_at timestamptz);
      create function auth.uid() returns uuid language sql stable as $$
@@ -159,7 +160,24 @@ try {
     }
   }
   const list = "select * from public.cowork_admin_requests($1)";
-  const decide = "select public.cowork_admin_decide($1, $2)";
+  const decide = "select public.cowork_admin_decide($1, $2, $3)";
+  const catalog = "select * from public.cowork_admin_plans()";
+  const plans = await asRole("authenticated", adminId, catalog);
+  assert.deepEqual(
+    plans.map((p) => [p.cycle, Number(p.price), p.trial_days]),
+    [
+      ["trial", 0, 7],
+      ["monthly", 249, null],
+      ["annual", 2400, null],
+    ],
+  );
+  assert.deepEqual(
+    (await action("offers")).map((p) => [p.limits.billing_cycle, p.price]),
+    plans.map((p) => [p.cycle, p.price]),
+  );
+  await assert.rejects(asRole("authenticated", managerId, catalog), {
+    code: "42501",
+  });
   await assert.rejects(asRole("anon", "", list, ["pending"]), {
     code: "42501",
   });
@@ -167,7 +185,11 @@ try {
     code: "42501",
   });
   await assert.rejects(
-    asRole("authenticated", managerId, decide, [pending.id, "approved"]),
+    asRole("authenticated", managerId, decide, [
+      pending.id,
+      "approved",
+      "annual",
+    ]),
     { code: "42501" },
   );
   const requests = await asRole("authenticated", adminId, list, ["pending"]);
@@ -175,11 +197,21 @@ try {
     requests.map(({ id, email }) => ({ id, email })),
     [{ id: pending.id, email: "gerant@pilot.test" }],
   );
-  async function adminDecision(status) {
+  for (const invalid of [null, "other"]) {
+    await assert.rejects(
+      asRole("authenticated", adminId, decide, [
+        pending.id,
+        "approved",
+        invalid,
+      ]),
+      { code: "22023" },
+    );
+  }
+  async function adminDecision(status, plan = null) {
     await c.query("select set_config('request.jwt.claim.sub', $1, false)", [
       adminId,
     ]);
-    await c.query(decide, [pending.id, status]);
+    await c.query(decide, [pending.id, status, plan]);
   }
   await adminDecision("rejected");
   await assert.rejects(pendingState, /Espace inaccessible/);
@@ -187,8 +219,12 @@ try {
     "update subscriptions set starts = current_date - 30, ends = current_date - 17 where workspace_id = $1",
     [pending.id],
   );
-  await adminDecision("approved");
-  await adminDecision("approved");
+  await adminDecision("approved", "trial");
+  await adminDecision("approved", "trial");
+  await assert.rejects(
+    adminDecision("approved", "monthly"),
+    /déjà été approuvée/,
+  );
   assert.equal((await pendingState()).settings.length, 1);
   assert.equal(
     (
@@ -251,7 +287,11 @@ try {
     applicantId,
   );
   await assert.rejects(
-    asRole("authenticated", adminId, decide, [application.id, "approved"]),
+    asRole("authenticated", adminId, decide, [
+      application.id,
+      "approved",
+      "annual",
+    ]),
     /compte doit être activé/,
   );
   await c.query("update auth.users set email_confirmed_at=now() where id=$1", [
@@ -262,28 +302,51 @@ try {
     action("state", { w: application.id }, token),
     /Espace inaccessible/,
   );
-  await c.query(decide, [application.id, "approved"]);
-  assert.equal(
-    (await action("state", { w: application.id }, token)).settings.length,
-    1,
-  );
-  assert.equal(
-    (
-      await c.query(
-        "select ends - starts + 1 as duration from subscriptions where workspace_id = $1",
-        [application.id],
-      )
-    ).rows[0].duration,
-    7,
-  );
+  const monthly = await action("create", { name: "Coworking mensuel" }, "test");
+  for (const [id, cycle, session, months] of [
+    [application.id, "annual", token, 12],
+    [monthly.id, "monthly", "test", 1],
+  ]) {
+    await c.query(decide, [id, "approved", cycle]);
+    await c.query(decide, [id, "approved", cycle]);
+    const state = await action("state", { w: id }, session);
+    assert.equal(state.settings.length, 1);
+    assert.equal(state.subscriptions[0].state, "active");
+    const [approved] = (
+      await asRole("authenticated", adminId, list, ["approved"])
+    ).filter((r) => r.id === id);
+    assert.equal(approved.plan_name, plans.find((p) => p.cycle === cycle).name);
+    const {
+      rows: [contract],
+    } = await c.query(
+      `select w.state, s.starts::text, s.ends::text, p.price, a.detail,
+              (now() at time zone 'Africa/Casablanca')::date::text as today
+       from spaces w join subscriptions s on s.workspace_id = w.id
+       join saas_plans p on p.id = s.plan_id
+       join audit a on a.workspace_id = w.id and a.action = 'adminApproval'
+       where w.id = $1`,
+      [id],
+    );
+    assert.equal(contract.state, "active");
+    assert.equal(contract.starts, contract.today);
+    assert.equal(Number(contract.price), months === 12 ? 2400 : 249);
+    assert.equal(contract.detail.plan, cycle);
+    const [year, month, day] = contract.starts.split("-").map(Number);
+    const end = new Date(Date.UTC(year, month + months, 0));
+    end.setUTCDate(Math.min(day - 1, end.getUTCDate()));
+    assert.equal(contract.ends, end.toISOString().slice(0, 10));
+    assert.equal(approved.ends, contract.ends);
+    assert.equal(state.subscriptions[0].ends, approved.ends);
+    assert.equal(state.subscriptions[0].plan_name, approved.plan_name);
+  }
   console.log(
     "PostgreSQL natif : migrations, concurrence et validation des demandes de coworking vérifiées",
   );
-  await c.end();
   await (
     await (await import(process.cwd() + "/server/db.mjs")).database()
   ).close();
 } finally {
   srv.close();
+  await authDb?.end();
   await pg.stop();
 }

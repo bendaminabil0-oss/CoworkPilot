@@ -48,7 +48,12 @@ async function open() {
   const dir = process.env.PILOT_DB || ".cowork-local";
   if (dir !== "memory://") await mkdir(dir, { recursive: true });
   const db = new PGlite(dir, { extensions: { btree_gist } });
-  if (!(await db.query("select to_regclass('public.spaces') as t")).rows[0].t) {
+  const [schema] = (
+    await db.query(
+      "select to_regclass('public.spaces') as spaces, to_regclass('public.saas_plan_cycle') as catalog",
+    )
+  ).rows;
+  if (!schema.spaces) {
     await db.exec(
       "create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as 'select null::uuid'",
     );
@@ -66,6 +71,14 @@ async function open() {
         email + "@pilot.test",
         password("Atlas-Pilot-2026"),
       ]);
+  } else if (!schema.catalog) {
+    // Existing embedded demos keep their workspaces and do not use Supabase Auth.
+    await db.exec(
+      await readFile(
+        "supabase/migrations/202612200001_subscription_catalog.sql",
+        "utf8",
+      ),
+    );
   }
   return db;
 }

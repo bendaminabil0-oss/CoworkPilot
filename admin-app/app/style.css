@@ -90,14 +90,64 @@ nav a[aria-current] { background: #fa807228; color: var(--wine); }
 
 .queue { display: grid; gap: 12px; }
 .queue article { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-left: 3px solid var(--peach); }
-.request-controls, .request-controls form { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.request-info { min-width: 0; }
+.request-info h2 { margin: 8px 0 4px; }
+.request-info small { display: block; margin-top: 8px; }
+.request-info a { color: var(--wine); text-underline-offset: 3px; }
+.request-contract { flex-shrink: 0; }
+.request-controls { width: min(55%, 540px); flex-shrink: 0; }
+.request-controls fieldset { min-width: 0; padding: 0; border: 0; margin: 0; }
+.request-controls legend { padding: 0; margin-bottom: 7px; font-weight: 650; font-size: .9rem; }
+.plan-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.plan-options label {
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.plan-options label:hover { border-color: var(--rose); }
+.plan-options label:has(:checked) {
+  color: var(--wine);
+  background: #fff6f3;
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+.plan-options input {
+  margin: 0;
+  padding: 0;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  accent-color: var(--red);
+  cursor: pointer;
+}
+.plan-options small { grid-column: 1 / -1; font-size: .86rem; font-weight: 500; }
+.request-actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+.request-actions .secondary { order: -1; }
+.request-actions button:disabled { opacity: .55; cursor: default; }
 .badge { padding: 3px 9px; border-radius: 999px; background: #f8ece8; color: #774238; font-size: .8rem; font-weight: 700; }
 .badge[data-status="approved"] { background: #e6f4eb; color: #1d5836; }
 .badge[data-status="rejected"] { background: #fa80722b; color: var(--wine); }
 .notice { background: #e6f4eb; color: #1d5836; padding: 10px 14px; border-radius: 10px; margin-top: 14px; }
 .notice.error { background: #fa807229; color: var(--wine); border: 1px solid var(--rose); }
 
-@media (max-width: 720px) {
-  .queue article { align-items: flex-start; flex-direction: column; gap: 12px; }
-  .request-controls { width: 100%; justify-content: space-between; }
+@media (max-width: 900px) {
+  .queue article { align-items: stretch; flex-direction: column; gap: 16px; }
+  .request-controls { width: 100%; }
+}
+@media (max-width: 540px) {
+  header { padding: 12px; gap: 6px; }
+  header strong { gap: 6px; font-size: .9rem; }
+  header .secondary { padding-inline: 8px; font-size: .85rem; }
+  main { width: calc(100% - 24px); margin-top: 28px; }
+  nav { gap: 2px; }
+  nav a { font-size: .85rem; padding-inline: 7px; }
+  .plan-options { grid-template-columns: 1fr; }
+  .plan-options label { grid-template-columns: auto 1fr auto; }
+  .plan-options small { grid-column: 3; text-align: right; }
+  .request-actions button { flex: 1; }
 }
