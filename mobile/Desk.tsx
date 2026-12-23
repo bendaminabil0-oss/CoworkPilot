@@ -17,6 +17,7 @@ type Props = {
 };
 export default function Desk({ api, screen, space, rename }: Props) {
   const [data, D] = useState<RecordData>(),
+    [kpi, K] = useState<RecordData>(),
     [message, M] = useState(""),
     [busy, B] = useState(false),
     [values, F] = useState<RecordData>({}),
@@ -40,6 +41,31 @@ export default function Desk({ api, screen, space, rename }: Props) {
       live = false;
     };
   }, []);
+  useEffect(() => {
+    if (screen !== "Accueil") return;
+    let live = true;
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Africa/Casablanca",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      })
+        .formatToParts(new Date())
+        .map(({ type, value }) => [type, value]),
+    );
+    const today = `${parts.year}-${parts.month}-${parts.day}`;
+    api("kpi", { from: today.slice(0, 7) + "-01", to: today })
+      .then((result) => {
+        if (live) K(result);
+      })
+      .catch((e) => {
+        if (live) M(e.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [screen]);
   async function run(f: () => Promise<void>) {
     if (lock.current) return;
     lock.current = true;
@@ -106,31 +132,31 @@ export default function Desk({ api, screen, space, rename }: Props) {
         </Text>
       )}
       {!data ? (
-        <ActivityIndicator />
+        <ActivityIndicator color="#8b0000" />
       ) : screen === "Accueil" ? (
         <View style={s.panel}>
           <Text style={s.strong}>{space.name}</Text>
-          <Text>
-            {data.visits.filter((v: RecordData) => !v.exited).length} personnes
-            présentes
-          </Text>
-          <Text>
-            {
-              data.admissions.filter((a: RecordData) => a.state === "pending")
-                .length
-            }{" "}
-            admissions en attente
-          </Text>
-          <Text>{data.members.length} membres inscrits</Text>
-          <Text>
-            {
-              data.bookings.filter(
-                (b: RecordData) =>
-                  b.state === "confirmed" && Date.parse(b.starts) > Date.now(),
-              ).length
-            }{" "}
-            réservations à venir
-          </Text>
+          {!kpi ? (
+            <ActivityIndicator />
+          ) : (
+            <>
+              <Text>{kpi.present ?? 0} personnes présentes</Text>
+              <Text>{kpi.visits ?? 0} visites ce mois</Text>
+              <Text>{kpi.renewals ?? 0} renouvellements ce mois</Text>
+              {space.permissions?.includes("Caisse") && (
+                <Text>
+                  {Number(kpi.income || 0).toLocaleString("fr-FR")} DH encaissés
+                  ce mois
+                </Text>
+              )}
+              {space.permissions?.includes("Dépenses") && (
+                <Text>
+                  {Number(kpi.expenses || 0).toLocaleString("fr-FR")} DH de
+                  dépenses ce mois
+                </Text>
+              )}
+            </>
+          )}
         </View>
       ) : screen === "Paramètres" && space.role === "manager" ? (
         <View style={s.panel}>
@@ -357,13 +383,14 @@ export default function Desk({ api, screen, space, rename }: Props) {
 }
 const s = StyleSheet.create({
   stack: { gap: 12 },
-  title: { fontSize: 24, fontWeight: "600", color: "#102441" },
+  title: { fontSize: 24, fontWeight: "600", color: "#761010" },
   strong: { fontWeight: "700", fontSize: 17 },
   field: {
     backgroundColor: "white",
     borderWidth: 1,
-    borderColor: "#c9d4e4",
-    borderRadius: 8,
+    borderColor: "#e5d8d4",
+    borderRadius: 12,
+    borderCurve: "continuous",
     padding: 12,
     minHeight: 48,
   },
@@ -371,11 +398,23 @@ const s = StyleSheet.create({
     backgroundColor: "white",
     padding: 16,
     gap: 8,
-    borderRadius: 12,
-    borderColor: "#dce4f1",
+    borderRadius: 16,
+    borderCurve: "continuous",
+    borderColor: "#f0ded9",
     borderWidth: 1,
   },
-  action: { backgroundColor: "#2056d7", padding: 14, borderRadius: 8 },
+  action: {
+    backgroundColor: "#8b0000",
+    padding: 14,
+    borderRadius: 12,
+    borderCurve: "continuous",
+  },
   actionText: { color: "white", fontWeight: "600" },
-  status: { backgroundColor: "#e7efff", padding: 12, color: "#102441" },
+  status: {
+    backgroundColor: "#fff0ed",
+    padding: 12,
+    color: "#6e221a",
+    borderRadius: 12,
+    borderCurve: "continuous",
+  },
 });

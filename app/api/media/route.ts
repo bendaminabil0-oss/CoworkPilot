@@ -6,7 +6,7 @@ async function scope(req: NextRequest) {
   const id = req.nextUrl.searchParams.get("w") || "";
   const state = await action(
     "mediaScope",
-    { w: id },
+    { w: id, logo: req.nextUrl.searchParams.get("kind") === "logo" },
     req.cookies.get("pilot")?.value,
   );
   if (!state.allowed) throw Error("Droit gérant requis");

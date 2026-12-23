@@ -107,7 +107,7 @@ export function Admissions({
   slug?: string;
   run: (op: string, p: Row) => Promise<Row>;
   refresh: () => Promise<void>;
-  openMember: (id: string) => void;
+  openMember?: (id: string) => void;
 }) {
   const pending = requests
     .filter((a) => a.state === "pending")
@@ -148,7 +148,8 @@ export function Admissions({
   async function confirm(id: string, choice: Row = {}) {
     const result = await run("confirm", { id, ...choice });
     if (result.matches) setMatches(result.matches);
-    else openMember(result.id);
+    else if (openMember) openMember(result.id);
+    else choose();
   }
   return (
     <div className="admissions">

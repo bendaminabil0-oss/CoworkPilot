@@ -7,6 +7,7 @@ import { RoomCalendar } from "./room-calendar";
 import "./reservations.css";
 
 type Props = {
+  canBill: boolean;
   rooms: Row[];
   bookings: Row[];
   members: Row[];
@@ -156,6 +157,7 @@ export function Reservations(props: Props) {
 }
 
 function BookingSteps({
+  canBill,
   rooms,
   bookings,
   members,
@@ -437,7 +439,7 @@ function BookingSteps({
                   </select>
                 </label>
               )}
-              <label>
+              {canBill && <label>
                 Acompte (DH)
                 <input
                   type="number"
@@ -448,7 +450,7 @@ function BookingSteps({
                   value={form.paid}
                   onChange={(e) => change({ paid: e.target.value })}
                 />
-              </label>
+              </label>}
             </div>
             <p aria-live="polite">
               Total <strong>{money(total)}</strong> · Reste à payer{" "}

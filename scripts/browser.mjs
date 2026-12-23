@@ -400,9 +400,32 @@ try {
   await cash.waitFor();
 
   await page.getByRole("button", { name: "Caisse", exact: true }).click();
+  const saleRow = page.getByRole("row").filter({ hasText: "Sara Atlas" });
+  assert.equal(await page.getByLabel("Date du règlement").count(), 0);
   let downloaded = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Facture PDF" }).click();
-  assert.match((await downloaded).suggestedFilename(), /F-.*pdf$/);
+  await saleRow.getByRole("button", { name: "Facture PDF" }).click();
+  const invoiceFile = (await downloaded).suggestedFilename();
+  assert.match(invoiceFile, /F-.*pdf$/);
+  await page.getByRole("button", { name: "Personnaliser les factures" }).click();
+  for (const name of ["Classique", "Moderne", "Élégant"]) {
+    const template = page.getByRole("button", { name, exact: true });
+    await template.click();
+    assert.equal(await template.getAttribute("aria-pressed"), "true");
+  }
+  await page.getByLabel("Code couleur hexadécimal").fill("#1755B6");
+  await page.getByLabel("Pied de page").fill("À bientôt !");
+  await page.getByRole("button", { name: "Enregistrer le modèle" }).click();
+  await page.getByText("Modèle enregistré pour Atlas essai.").waitFor();
+  await page.getByRole("button", { name: "Retour à l’application" }).first().click();
+  downloaded = page.waitForEvent("download");
+  await saleRow.getByRole("button", { name: "Facture PDF" }).click();
+  const reprinted = await downloaded;
+  assert.equal(reprinted.suggestedFilename(), invoiceFile);
+  const pdf = await (await reprinted.createReadStream()).toArray();
+  assert.match(Buffer.concat(pdf).toString("latin1"), /\/Subtype \/Image/);
+  await saleRow.getByRole("button", { name: "Encaisser" }).click();
+  await page.getByLabel("Date du règlement").waitFor();
+  await page.getByRole("button", { name: /Reçu · 500 DH/ }).waitFor();
   async function onlyWorkspace(client) {
     const response = await client.request.post(base + "/api/action", {
       data: { op: "me" },
@@ -442,20 +465,27 @@ try {
   await page
     .getByRole("heading", { name: "Équipe et habilitations", exact: true })
     .waitFor();
-  await page
-    .getByText("Invitez une autre personne pour gérer ses permissions.")
-    .waitFor();
-  const invitationForm = page
+  await page.getByRole("button", { name: "Ajouter un employé" }).click();
+  const employeeForm = page
     .locator("form")
-    .filter({ hasText: "Inviter un employé" });
-  await invitationForm
-    .getByLabel("Adresse e-mail")
-    .fill("equipe-" + Date.now() + "@example.org");
-  await invitationForm.getByRole("button", { name: "Enregistrer" }).click();
-  await invitationForm
-    .getByRole("status")
-    .filter({ hasText: /invitation\// })
-    .waitFor();
+    .filter({ hasText: "Créer un compte employé" });
+  const employeeEmail = "equipe-" + Date.now() + "@example.org";
+  await employeeForm.getByLabel("Nom complet").fill("Équipe Atlas");
+  await employeeForm.getByLabel("Adresse e-mail").fill(employeeEmail);
+  await employeeForm.getByLabel("Mot de passe", { exact: true }).fill("Equipe-atlas-2026");
+  await employeeForm.getByLabel("Confirmer le mot de passe").fill("Equipe-atlas-2026");
+  await employeeForm.getByRole("button", { name: "Créer le compte" }).click();
+  const employeeRow = page.locator(".team-person").filter({ hasText: "Équipe Atlas" });
+  await employeeRow.getByRole("button", { name: "Permissions" }).click();
+  const permissionForm = employeeRow.locator("form").filter({ hasText: "Permissions de l’employé" });
+  await permissionForm.getByRole("checkbox", { name: "Caisse" }).check();
+  await permissionForm.getByRole("button", { name: "Enregistrer les permissions" }).click();
+  await employeeRow.getByText("Pointage · Caisse").waitFor();
+  await employeeRow.getByRole("button", { name: "Mot de passe" }).click();
+  const passwordForm = employeeRow.locator("form").filter({ hasText: "Modifier le mot de passe" });
+  await passwordForm.getByLabel("Mot de passe", { exact: true }).fill("Equipe-atlas-2027");
+  await passwordForm.getByLabel("Confirmer le mot de passe").fill("Equipe-atlas-2027");
+  await passwordForm.getByRole("button", { name: "Modifier le mot de passe" }).click();
   await capture("equipe");
   await settingsMenu
     .getByRole("button", { name: /Pointage et admissions/ })

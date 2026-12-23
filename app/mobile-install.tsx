@@ -29,9 +29,11 @@ export function MobileInstall() {
         </p>
         {origin ? (
           <p>
-            À la première ouverture, indiquez <strong>{origin}</strong>.
-            Connectez-vous avec votre e-mail et votre mot de passe habituels,
-            puis autorisez la caméra.
+            À l’ouverture, connectez-vous directement avec votre e-mail et mot
+            de passe habituels, puis autorisez la caméra. Si l’adresse du
+            serveur n’est pas intégrée à l’APK, ajoutez{" "}
+            <strong>{origin}</strong>
+            une seule fois dans les options de connexion de l’application.
           </p>
         ) : (
           <p>

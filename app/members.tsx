@@ -80,7 +80,7 @@ const dateOnly = (value: string) =>
 const units = (count: number | null, label = "j") =>
   count === null ? "—" : `${count} ${label}`;
 
-function groupRows(rows: Row[], key: string) {
+export function groupRows(rows: Row[], key: string) {
   const result = new Map<string, Row[]>();
   for (const row of rows) {
     const group = result.get(row[key]);
@@ -265,6 +265,7 @@ export function MemberDirectory({
   onToggle,
   onOpen,
   onAdmit,
+  canBill,
 }: {
   members: MemberSummary[];
   query: string;
@@ -274,7 +275,8 @@ export function MemberDirectory({
   onFilter: (filter: string) => void;
   onToggle: () => void;
   onOpen: (id: string, section?: MemberSection) => void;
-  onAdmit: () => void;
+  onAdmit?: () => void;
+  canBill: boolean;
 }) {
   const search = query.trim().toLocaleLowerCase("fr");
   const found = members.filter(
@@ -294,7 +296,7 @@ export function MemberDirectory({
           Confirmez une admission pour ouvrir la première fiche et générer sa
           carte QR.
         </p>
-        <button onClick={onAdmit}>Ouvrir les admissions</button>
+        {onAdmit && <button onClick={onAdmit}>Ouvrir les admissions</button>}
       </section>
     );
 
@@ -318,7 +320,7 @@ export function MemberDirectory({
         >
           <option value="tous">Tous les membres</option>
           <option value="actifs">Accès actifs</option>
-          <option value="debiteurs">Reste à encaisser</option>
+          {canBill && <option value="debiteurs">Reste à encaisser</option>}
         </select>
         <button className="members-secondary" onClick={onToggle}>
           {list ? (
@@ -365,10 +367,10 @@ export function MemberDirectory({
                   <dt>Jours disponibles</dt>
                   <dd>{units(member.daysRemaining)}</dd>
                 </div>
-                <div>
+                {canBill && <div>
                   <dt>Solde dû</dt>
                   <dd>{money(member.due)}</dd>
-                </div>
+                </div>}
               </dl>
               <div className="member-tile-footer">
                 <button
@@ -399,6 +401,7 @@ export function MemberProfile({
   member,
   card,
   manage,
+  canBill,
   bookings,
   section,
   onBack,
@@ -408,6 +411,7 @@ export function MemberProfile({
   member: MemberSummary;
   card: ReactNode;
   manage: ReactNode;
+  canBill: boolean;
   bookings: Row[];
   section: MemberSection;
   onBack: () => void;
@@ -451,10 +455,10 @@ export function MemberProfile({
         </div>
         <div className="member-profile-summary">
           <Status member={member} />
-          <span className="member-balance-chip">
+          {canBill && <span className="member-balance-chip">
             <Wallet size={16} aria-hidden="true" /> Solde dû{" "}
             <strong>{money(member.due)}</strong>
-          </span>
+          </span>}
           <a href="#member-card">
             <QrCode size={17} aria-hidden="true" /> Carte QR
           </a>
@@ -471,7 +475,7 @@ export function MemberProfile({
               Présence
             </button>
             <button aria-pressed={billing} onClick={() => setBilling(true)}>
-              Forfaits et paiements
+              {canBill ? "Forfaits et paiements" : "Forfaits"}
             </button>
           </div>
           <div className="record-view" hidden={billing}>
@@ -481,7 +485,7 @@ export function MemberProfile({
             >
               <div className="member-section-heading">
                 <h2 id="presence-heading">Présence et carnet</h2>
-                <button
+                {canBill && <button
                   className="record-add"
                   onClick={() => {
                     setBilling(true);
@@ -495,17 +499,17 @@ export function MemberProfile({
                   }}
                 >
                   Ajouter un accès <ArrowRight size={15} />
-                </button>
+                </button>}
               </div>
               <dl className="member-stats">
                 <div>
                   <dt>Jours de présence</dt>
                   <dd>{units(member.presenceDays)}</dd>
                 </div>
-                <div>
+                {canBill && <div>
                   <dt>Jours de carnet réglés</dt>
                   <dd>{units(member.daysPaid)}</dd>
-                </div>
+                </div>}
                 <div>
                   <dt>Jours débités du carnet</dt>
                   <dd>{units(member.daysUsed)}</dd>
@@ -584,15 +588,15 @@ export function MemberProfile({
           </div>
           <div className="record-view" hidden={!billing}>
             <section className="members-panel" aria-labelledby="passes-heading">
-              <h2 id="passes-heading">Forfaits et paiements</h2>
-              <div className="member-finance">
+              <h2 id="passes-heading">{canBill ? "Forfaits et paiements" : "Forfaits"}</h2>
+              {canBill && <div className="member-finance">
                 <span>
                   Encaissé <strong>{money(member.paid)}</strong>
                 </span>
                 <span>
                   Solde dû <strong>{money(member.due)}</strong>
                 </span>
-              </div>
+              </div>}
               {member.passes.map((pass) => (
                 <div className="member-pass" key={pass.id}>
                   <div>

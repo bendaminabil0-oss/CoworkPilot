@@ -169,10 +169,29 @@ test("Deux coworkings, cycle commercial, dossier Sara et concurrence", async () 
   let line = await cmd("service", cash);
   assert.equal((await cmd("service", cash)).id, line.id);
   let invoice = await cmd("document", { id: line.sale_id });
-  assert.equal(
-    (await cmd("document", { id: line.sale_id })).number,
-    invoice.number,
-  );
+  const appearance = {
+    template: "modern",
+    color: "#135c4f",
+    logoSize: "large",
+    font: "times",
+    contact: "Atlas\nCasablanca",
+    footer: "Merci de votre visite.",
+  };
+  await assert.rejects(cmd("invoiceSettings", appearance, agent), /gérant/);
+  await assert.rejects(cmd("invoiceSettings", appearance, other), /inaccessible/);
+  await assert.rejects(cmd("invoiceSettings", { ...appearance, template: "other" }), /modèle/);
+  await assert.rejects(cmd("invoiceSettings", { ...appearance, color: "red" }), /Couleur/);
+  await assert.rejects(cmd("invoiceSettings", { ...appearance, footer: "x".repeat(201) }), /pied/);
+  const previous = (await cmd("state")).settings[0].config;
+  await cmd("invoiceSettings", appearance);
+  assert.deepEqual((await cmd("state")).settings[0].config, {
+    ...previous, invoice: appearance,
+  });
+  const reprint = await cmd("document", { id: line.sale_id }, agent);
+  assert.deepEqual(reprint.invoice, appearance);
+  assert.equal(reprint.number, invoice.number);
+  assert.deepEqual(reprint.issued, invoice.issued);
+  assert.deepEqual(reprint.snapshot, invoice.snapshot);
   await cmd("voidSale", { id: line.sale_id, reason: "Erreur de saisie" });
   const original = (await cmd("state")).payments.find(
     (p) => p.sale_id === line.sale_id,
@@ -211,6 +230,7 @@ test("Deux coworkings, cycle commercial, dossier Sara et concurrence", async () 
     "Carte révoquée",
   );
   await assert.rejects(action("card", { token: card.secret_ref }));
+
   await action("logout", {}, fresh.token);
   await assert.rejects(action("me", {}, fresh.token));
   await (await database()).close();

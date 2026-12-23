@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Building2,
   CreditCard,
+  FileText,
   Layers3,
   MessageCircle,
   PanelsTopLeft,
@@ -19,6 +20,11 @@ const pages = {
     title: "Profil du coworking",
     description: "Nom, logo, horaires et préférences de réception",
     icon: Building2,
+  },
+  invoices: {
+    title: "Factures",
+    description: "Modèle, couleur et contenu des PDF",
+    icon: FileText,
   },
   billing: {
     title: "Abonnement",
@@ -52,7 +58,10 @@ const pages = {
   },
 } as const;
 
+export type SettingsSection = keyof typeof pages;
+
 export function SettingsLayout({
+  initialSection,
   space,
   profile,
   sections,
@@ -61,6 +70,7 @@ export function SettingsLayout({
   onRetry,
   onBack,
 }: {
+  initialSection: SettingsSection;
   space: string;
   profile?: string;
   sections: Record<keyof typeof pages, ReactNode>;
@@ -69,7 +79,7 @@ export function SettingsLayout({
   onRetry: () => void;
   onBack: () => void;
 }) {
-  const [selected, select] = useState<keyof typeof pages>("space");
+  const [selected, select] = useState<SettingsSection>(initialSection);
   const heading = useRef<HTMLHeadingElement>(null);
   const changed = useRef(false);
   const { title, description, icon: SectionIcon } = pages[selected];

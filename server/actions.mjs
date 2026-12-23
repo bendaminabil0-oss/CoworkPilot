@@ -4,6 +4,9 @@ import { database, password, hash, remote } from "./db.mjs";
 import { createHmac, randomUUID, randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { phone, localDay, casablancaInstant, planEnd } from "../lib/rules.mjs";
+import { authorizeModule, editTeam, inviteKey, manageTeam, staffData, staffList } from "./team.mjs";
+import { permissionsFor } from "../lib/permissions.mjs";
+import { invoicePreferences } from "../lib/invoice.mjs";
 const required = (s, msg = "Champ obligatoire") => {
   if (s == null || String(s).trim() === "") throw Error(msg);
   return String(s).trim();
@@ -287,7 +290,12 @@ export async function action(op, p = {}, token = "") {
         "select 1 from pilot_private.admins where user_id=$1",
         user,
       ));
+      const managedAccount = async () => await one(
+        "select 1 from settings where config->'teamAccess'->($1::text)->>'managed'='true' and coalesce(config->'teamAccess'->($1::text)->>'removed','false')<>'true' limit 1",
+        user,
+      );
       async function accept(p) {
+        if (await managedAccount()) fail("Ce compte est réservé à son coworking.");
         let inv = await one(
           "select * from pilot_private.invitations where token=$1 and expires>now() for update",
           p.token,
@@ -302,12 +310,17 @@ export async function action(op, p = {}, token = "") {
           )?.email;
         if (!inv || mail?.toLowerCase() !== inv.email)
           fail("Invitation invalide");
-        await rows(
-          "insert into staff(workspace_id,user_id,role) values($1,$2,$3) on conflict(workspace_id,user_id) do nothing",
+        const {team, save} = await editTeam(one, inv.workspace_id);
+        const added = await one(
+          "insert into staff(workspace_id,user_id,role) values($1,$2,$3) on conflict(workspace_id,user_id) do nothing returning user_id",
           inv.workspace_id,
           user,
           inv.role,
         );
+        const key = inviteKey(inv.token);
+        if (added) team[user] = {email: inv.email, permissions: team[key]?.permissions};
+        delete team[key];
+        await save();
         await rows(
           "delete from pilot_private.invitations where token=$1",
           p.token,
@@ -434,7 +447,10 @@ export async function action(op, p = {}, token = "") {
           });
         return w;
       }
-      if (op === "create") return create(p);
+      if (op === "create") {
+        if (await managedAccount()) fail("Ce compte est réservé à son coworking.");
+        return create(p);
+      }
       if (op === "accept") return accept(p);
       if (op === "password") {
         if (required(p.password).length < 10) fail("Dix caractères minimum");
@@ -485,6 +501,7 @@ export async function action(op, p = {}, token = "") {
           !admin &&
           !(await one("select 1 from staff where user_id=$1", user))
         ) {
+          if (await managedAccount()) fail("Ce compte n’a plus accès au coworking.");
           if (identity?.app_metadata?.cowork_trial_request)
             fail("Votre demande est incomplète. Renvoyez votre formulaire d’inscription.");
           const mail =
@@ -512,10 +529,10 @@ export async function action(op, p = {}, token = "") {
           workspace,
           profile: profile.display_name,
           userId: user,
-          spaces: await rows(
-            "select w.*,s.role from staff s join spaces w on w.id=s.workspace_id where user_id=$1 order by w.name",
+          spaces: (await rows(
+            "select w.*,s.role,c.config->'teamAccess'->(s.user_id::text)->'permissions' permissions from staff s join spaces w on w.id=s.workspace_id left join settings c on c.workspace_id=w.id where user_id=$1 order by w.name",
             user,
-          ),
+          )).map((space) => ({ ...space, permissions: permissionsFor(space.role, space.permissions) })),
         };
       }
       if (op.startsWith("admin")) {
@@ -634,7 +651,7 @@ export async function action(op, p = {}, token = "") {
         );
       }
       const membership = await one(
-        "select role from staff s join spaces w on w.id=s.workspace_id where user_id=$1 and w.id=$2 and " +
+        "select s.role,c.config->'teamAccess'->(s.user_id::text)->'permissions' permissions from staff s join spaces w on w.id=s.workspace_id left join settings c on c.workspace_id=w.id where s.user_id=$1 and w.id=$2 and " +
           active +
           " for share of w",
         user,
@@ -642,6 +659,12 @@ export async function action(op, p = {}, token = "") {
       );
       if (!membership) fail("Espace inaccessible");
       const manager = membership.role === "manager";
+      const permissions = permissionsFor(membership.role, membership.permissions);
+      if (!manager) authorizeModule(permissions, op, p);
+      if (["invite", "createEmployee", "employeePassword", "role"].includes(op)) {
+        if (!manager) fail("Droit gérant requis");
+        return manageTeam({op, p, w, user, one, insert, email});
+      }
       const replayable =
         p.key &&
         [
@@ -678,17 +701,23 @@ export async function action(op, p = {}, token = "") {
         const add = (t, data) => insert(t, { workspace_id: w, ...data });
         const all = (t) =>
           rows("select * from " + t + " where workspace_id=$1", w);
-        if (op === "mediaScope") {
-          if (!manager) fail("Droit gérant requis");
-          return { allowed: true };
-        }
+        if (op === "mediaScope") return { allowed: true };
         if (op === "kpi") {
           let k = await indicators(one, w, p.from, p.to);
-          if (!manager) delete k.expenses;
+          if (!permissions.includes("Dépenses")) delete k.expenses;
+          if (!permissions.includes("Caisse")) {
+            delete k.income;
+            delete k.due;
+          }
           return k;
         }
         if (op === "state") {
-          let o = {};
+          if (!manager) {
+            const state = await staffData(permissions, rows, w);
+            return { ...state, permissions, role: membership.role,
+              metaConfigured: permissions.includes("Annonces") && !!configFor(w).meta };
+          }
+          let o = {permissions, role: membership.role};
           for (const t of [
             "members",
             "plans",
@@ -706,45 +735,20 @@ export async function action(op, p = {}, token = "") {
             "cards",
             "forms",
             "settings",
-            ...(manager
-              ? [
-                  "expenses",
-                  "staff",
-                  "announcements",
-                  "recipients",
-                ]
-              : []),
+            "expenses",
+            "announcements",
+            "recipients",
           ])
             o[t] = await all(t);
-          if (manager) {
-            o.subscriptions = await rows(
-              "select s.id,s.workspace_id,s.plan_id,s.state,s.starts::text,s.ends::text,p.name as plan_name from subscriptions s join saas_plans p on p.id=s.plan_id where s.workspace_id=$1",
-              w,
-            );
-            o.staff = await rows(
-              "select s.user_id,s.role,i.display_name from staff s join identities i on i.id=s.user_id where workspace_id=$1",
-              w,
-            );
-          }
+          for (const settings of o.settings) delete settings.config.teamAccess;
+          o.subscriptions = await rows(
+            "select s.id,s.workspace_id,s.plan_id,s.state,s.starts::text,s.ends::text,p.name as plan_name from subscriptions s join saas_plans p on p.id=s.plan_id where s.workspace_id=$1",
+            w,
+          );
+          o.staff = await staffList(rows,w);
           o.metaConfigured = !!configFor(w).meta;
           return o;
         }
-        if (
-          [
-            "plan",
-            "room",
-            "expense",
-            "settings",
-            "rotateForm",
-            "createForm",
-            "invite",
-            "announce",
-            "refund",
-            "correct",
-          ].includes(op) &&
-          !manager
-        )
-          fail("Action réservée au gérant");
         const audit = () =>
           add("audit", {
             actor: user,
@@ -753,25 +757,6 @@ export async function action(op, p = {}, token = "") {
             detail: p,
             happened: now,
           });
-        if (op === "role") {
-          if (!manager || !["manager", "reception", "remove"].includes(p.role))
-            fail("Droit gérant requis");
-          if (p.id === user) fail("Conservez votre propre accès");
-          if (p.role === "remove")
-            await rows(
-              "delete from staff where workspace_id=$1 and user_id=$2",
-              w,
-              p.id,
-            );
-          else
-            await rows(
-              "update staff set role=$3 where workspace_id=$1 and user_id=$2",
-              w,
-              p.id,
-              p.role,
-            );
-          return audit();
-        }
         if (op === "document") {
           let sale = await one(
             "select * from sales where workspace_id=$1 and id=$2 for update",
@@ -796,27 +781,28 @@ export async function action(op, p = {}, token = "") {
               p.payment || null,
               kind,
             );
-          if (doc) return doc;
-          let space = await one("select name from spaces where id=$1", w);
-          let lines = await rows(
-            "select label,qty,unit_price from lines where workspace_id=$1 and sale_id=$2",
+          // Use the current workspace branding without changing the issued snapshot.
+          const { name, logo, invoice } = await one(
+            "select w.name,w.logo,s.config->'invoice' invoice from spaces w left join settings s on s.workspace_id=w.id where w.id=$1",
             w,
-            p.id,
           );
-          return add("invoices", {
-            sale_id: sale.id,
-            payment_id: paid?.id || null,
-            kind,
-            number: (paid ? "R-" : "F-") + (paid?.id || sale.id),
-            issued: now,
-            snapshot: {
-              issuer: space.name,
-              customer: sale.customer,
-              lines,
-              paid,
-            },
-            object_key: "snapshot",
-          });
+          if (!doc) {
+            const lines = await rows(
+              "select label,qty,unit_price from lines where workspace_id=$1 and sale_id=$2",
+              w,
+              p.id,
+            );
+            doc = await add("invoices", {
+              sale_id: sale.id,
+              payment_id: paid?.id || null,
+              kind,
+              number: (paid ? "R-" : "F-") + (paid?.id || sale.id),
+              issued: now,
+              snapshot: { issuer: name, customer: sale.customer, lines, paid },
+              object_key: "snapshot",
+            });
+          }
+          return { ...doc, logo, invoice };
         }
         if (op === "voidSale") {
           if (!manager) fail("Droit gérant requis");
@@ -841,7 +827,6 @@ export async function action(op, p = {}, token = "") {
           return audit();
         }
         if (["price", "settleExpense", "editDraft"].includes(op)) {
-          if (!manager) fail("Action réservée au gérant");
           if (op === "price") {
             if (p.entity === "room")
               await rows(
@@ -877,12 +862,6 @@ export async function action(op, p = {}, token = "") {
           }
           return audit();
         }
-        if (op === "invite")
-          return insert("pilot_private.invitations", {
-            workspace_id: w,
-            email: email(p.email),
-            role: p.role,
-          });
         if (op === "correct") {
           let v = await one(
             "select * from visits where workspace_id=$1 and id=$2 for update",
@@ -974,22 +953,28 @@ export async function action(op, p = {}, token = "") {
           );
           return audit();
         }
-        if (op === "settings") {
-          await rows(
-            "update spaces set name=$2,logo=$3 where id=$1",
-            w,
-            required(p.name),
-            p.logo || null,
-          );
-          await rows(
-            "insert into settings(workspace_id,config) values ($1, $2::jsonb) on conflict (workspace_id) do update set config = settings.config || excluded.config",
-            w,
-            {
+        if (op === "settings" || op === "invoiceSettings") {
+          let config;
+          if (op === "invoiceSettings") {
+            config = { invoice: invoicePreferences(p) };
+          } else {
+            await rows(
+              "update spaces set name=$2,logo=$3 where id=$1",
+              w,
+              required(p.name),
+              p.logo || null,
+            );
+            config = {
               hours: p.hours,
               cardColor: p.cardColor,
               mode: p.mode,
               activation: p.activation,
-            },
+            };
+          }
+          await rows(
+            "insert into settings(workspace_id,config) values ($1, $2::jsonb) on conflict (workspace_id) do update set config = settings.config || excluded.config",
+            w,
+            config,
           );
           return audit();
         }
@@ -1116,7 +1101,7 @@ export async function action(op, p = {}, token = "") {
           if (a.state !== "pending") fail("Demande déjà clôturée");
           await rows("select pg_advisory_xact_lock(hashtext($1))", w + a.phone);
           const matches = await rows(
-            "select * from members where workspace_id=$1 and phone=$2",
+            "select id,first_name,last_name,phone,email from members where workspace_id=$1 and phone=$2",
             w,
             a.phone,
           );
@@ -1228,7 +1213,7 @@ export async function action(op, p = {}, token = "") {
           let c = await one(
             "select * from cards where workspace_id=$1 and digest=$2",
             w,
-            p.code,
+            String(p.code || "").trim(),
           );
           if (!c) return { status: "Carte introuvable" };
           const m = await one(
@@ -1431,7 +1416,7 @@ export async function action(op, p = {}, token = "") {
           return {};
         }
         if (op === "send") {
-          if (!manager || !configFor(w).meta) fail("Intégration à configurer");
+          if (!configFor(w).meta) fail("Intégration à configurer");
           let campaign = await one(
             "select * from announcements where workspace_id=$1 and id=$2 for update",
             w,
@@ -1464,7 +1449,6 @@ export async function action(op, p = {}, token = "") {
             audience: { group: p.group || "" },
           });
         if (op === "opened") {
-          if (!manager) fail("Accès refusé");
           let m = await one(
             "select * from members where workspace_id=$1 and id=$2 and opt_in",
             w,

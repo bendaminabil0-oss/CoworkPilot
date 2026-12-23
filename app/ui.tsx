@@ -5,16 +5,21 @@ import { AccessForm } from "./access-form";
 import { Admissions } from "./admissions";
 import { Catalogue } from "./catalogue";
 import { MobileInstall } from "./mobile-install";
-import { SettingsLayout } from "./settings-layout";
+import { SettingsLayout, type SettingsSection } from "./settings-layout";
+import { InvoiceSettings } from "./invoice-settings";
+import { TeamSettings } from "./team-settings";
+import { permissionsFor, receptionModules } from "../lib/permissions.mjs";
+import { CashRegister } from "./cash-register";
 import {
   MemberDirectory,
   MemberProfile,
+  groupRows,
   summarizeMembers,
   type MemberSection,
 } from "./members";
 import { Expenses } from "./expenses";
 import { Reservations } from "./reservations";
-import { BalanceBars, Ledger } from "./insights";
+import { BalanceBars } from "./insights";
 import {
   ConsoleNavigation,
   moduleIcons,
@@ -33,7 +38,6 @@ import {
 } from "lucide-react";
 import type { ScanDecision } from "../lib/contracts";
 import { useState, useEffect, useRef } from "react";
-import { jsPDF } from "jspdf";
 import { money, localDay, casablancaInstant } from "../lib/rules.mjs";
 import {
   Form,
@@ -67,7 +71,7 @@ export default function Client({
     [w, W] = useState(""),
     [state, S] = useState<Row>({}),
     [data, D] = useState<Row>({}),
-    [tab, T] = useState<Module>("Accueil"),
+    [selectedTab, T] = useState<Module>("Accueil"),
     [error, E] = useState(""),
     [mid, I] = useState(""),
     [code, C] = useState(""),
@@ -81,7 +85,8 @@ export default function Client({
   const [list, setList] = useState(false);
   const [memberSection, setMemberSection] = useState<MemberSection>("profile");
   const [workspaceError, setWorkspaceError] = useState("");
-  const [paymentFilter, setPaymentFilter] = useState("");
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>("space");
+  const [cashFilters, setCashFilters] = useState({ query: "", payment: "" });
   const [toast, notify] = useState("");
   useEffect(() => {
     if (toast) {
@@ -89,7 +94,6 @@ export default function Client({
       return () => clearTimeout(timer);
     }
   }, [toast]);
-  const [financeQuery, FinanceQuery] = useState("");
   const [detail, Detail] = useState("");
   const breakdown = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -98,11 +102,18 @@ export default function Client({
   const [kpi, K] = useState<Row>({}),
     [memberFilter, MF] = useState("tous");
   const space = (me.spaces || []).find((x: Row) => x.id === w) || {};
+  const current = state.workspaceId === w;
+  const role = current ? state.role : space.role;
+  const manager = role === "manager";
+  const tabs = (current ? state.permissions : permissionsFor(role, space.permissions)) as Module[];
+  const initialTab = !manager && tabs.includes("Pointage") ? "Pointage" : tabs[0];
+  const tab = tabs.includes(selectedTab) ? selectedTab : initialTab;
+  const fullDashboard = receptionModules.every((name) => tabs.includes(name as Module));
   const awaitingApproval =
     space.approval_state === "pending" || space.approval_state === "rejected";
   useEffect(() => {
     let alive = true;
-    if (w && page === "app" && !awaitingApproval)
+    if (w && page === "app" && !awaitingApproval && current && tab === "Accueil")
       req("kpi", { w, from, to })
         .then((k) => {
           if (alive) K(k);
@@ -113,7 +124,7 @@ export default function Client({
     return () => {
       alive = false;
     };
-  }, [w, state, from, to, page, awaitingApproval]);
+  }, [w, state, from, to, page, awaitingApproval, tab, current]);
   const scanner = useRef<HTMLInputElement>(null);
   const workspaceRef = useRef(w);
   workspaceRef.current = w;
@@ -121,7 +132,7 @@ export default function Client({
     if (w) {
       const result = await req("state", { w });
       if (workspaceRef.current === w) {
-        S(result);
+        S({ ...result, workspaceId: w });
         setWorkspaceError("");
       }
     }
@@ -158,12 +169,9 @@ export default function Client({
       I("");
       Q("");
       setManualSearch("");
+      setCashFilters({ query: "", payment: "" });
       Contract([]);
-      T(
-        me.spaces?.find((x: Row) => x.id === w)?.role === "reception"
-          ? "Pointage"
-          : "Accueil",
-      );
+      T(initialTab ?? "Accueil");
       K({});
       Detail("");
       V({});
@@ -192,6 +200,8 @@ export default function Client({
       cancel: "Annuler cette réservation ?",
       voidSale: "Émettre un avoir pour cette vente ?",
       refund: "Confirmer ce remboursement ?",
+      role: p.role === "remove" ? "Retirer l’accès de cet employé à ce coworking ?" :
+        p.role === "manager" ? "Donner à cette personne tous les droits du gérant ?" : "",
     };
     if (confirmations[op] && !(await approve(confirmations[op])))
       return { message: "Action annulée" };
@@ -208,33 +218,37 @@ export default function Client({
   const arr = (key: string): Row[] => state[key] || [];
   const admissionForm = arr("forms").find((form) => !form.revoked);
   const settings = arr("settings")[0]?.config ?? {};
-  const manager = space.role === "manager",
-    card = arr("cards").find((x) => x.member_id === mid && !x.revoked);
+  const card = arr("cards").find((x) => x.member_id === mid && !x.revoked);
   const sum = (a: Row[], key: string) =>
     a.reduce((s, x) => s + Number(x[key]), 0);
   const inPeriod = (str: string) => {
     const day = localDay(new Date(str));
     return (!from || day >= from) && (!to || day <= to);
   };
-  const sales: Row[] = arr("sales").map((x) => ({
-    ...x,
-    total: arr("lines")
-      .filter((l) => l.sale_id === x.id)
-      .reduce(
-        (v, l) =>
-          v +
-          l.qty * l.unit_price -
-          sum(
-            arr("credits").filter((c) => c.line_id === l.id),
-            "amount",
-          ),
-        0,
-      ),
-    paid: sum(
-      arr("payments").filter((l) => l.sale_id === x.id),
-      "amount",
-    ),
-  }));
+  const linesBySale = groupRows(arr("lines"), "sale_id");
+  const paymentsBySale = groupRows(arr("payments"), "sale_id");
+  const creditsByLine = groupRows(arr("credits"), "line_id");
+  const cents = (amount: number) => Math.round(Number(amount) * 100);
+  const sales = arr("sales").map((x) => {
+    const lines = linesBySale.get(x.id) ?? [];
+    const payments = paymentsBySale.get(x.id) ?? [];
+    const gross = lines.reduce((v, l) => v + l.qty * cents(l.unit_price), 0);
+    const credit = lines.reduce(
+      (v, l) => v + cents(sum(creditsByLine.get(l.id) ?? [], "amount")),
+      0,
+    );
+    return {
+      ...x,
+      id: x.id,
+      customer: x.customer,
+      sold_at: x.sold_at,
+      lines,
+      payments,
+      gross: gross / 100,
+      total: (gross - credit) / 100,
+      paid: cents(sum(payments, "amount")) / 100,
+    };
+  });
   const income = sum(
       arr("payments").filter((x) => inPeriod(x.happened)),
       "amount",
@@ -243,16 +257,6 @@ export default function Client({
       arr("expenses").filter((x) => x.paid_at && inPeriod(x.paid_at)),
       "amount",
     );
-  const filteredSales = sales.filter(
-    (x) =>
-      x.customer.toLowerCase().includes(financeQuery.toLowerCase()) &&
-      (!paymentFilter ||
-        (paymentFilter === "due"
-          ? x.paid < x.total
-          : paymentFilter === "partial"
-            ? x.paid > 0 && x.paid < x.total
-            : x.paid >= x.total)),
-  );
   const today = localDay();
   const active = arr("passes").filter(
     (p) =>
@@ -283,23 +287,18 @@ export default function Client({
     });
   };
   const openMember = (id: string, section: MemberSection = "profile") => {
+    if (!tabs.includes("Membres")) return;
     setMemberSection(section);
     I(id);
     T("Membres");
     window.scrollTo(0, 0);
   };
-  const tabs: Module[] = [
-    "Accueil",
-    "Admissions",
-    "Membres",
-    "Pointage",
-    "Réservations",
-    "Caisse",
-    ...(manager ? (["Dépenses", "Annonces", "Paramètres"] as const) : []),
-  ];
-  const openModule = (module: Module) => {
-    if (module === "Paramètres" && tab !== "Paramètres")
+  const openModule = (module: Module, section: SettingsSection = "space") => {
+    if (!tabs.includes(module)) return;
+    if (module === "Paramètres" && tab !== "Paramètres") {
       previousModule.current = tab;
+      setSettingsSection(section);
+    }
     T(module);
     if (module === "Membres") I("");
     E("");
@@ -315,33 +314,6 @@ export default function Client({
     );
     scanner.current?.focus();
   };
-  async function documentPDF(id: string, payment?: string) {
-    const r = await req("document", { w, id, payment }),
-      doc = new jsPDF(),
-      v = r.snapshot;
-    const lines = [
-      v.issuer,
-      r.kind + " " + r.number,
-      date(r.issued),
-      v.customer,
-      ...(v.paid
-        ? [v.paid.mode + " : " + v.paid.amount + " DH"]
-        : [
-            ...v.lines.map(
-              (l: Row) =>
-                l.qty + " × " + l.label + " · " + l.unit_price + " DH",
-            ),
-            "Total : " +
-              v.lines.reduce(
-                (s: number, l: Row) => s + l.qty * l.unit_price,
-                0,
-              ) +
-              " DH",
-          ]),
-    ];
-    doc.text(lines, 16, 24);
-    doc.save(r.number + ".pdf");
-  }
   const [contract, Contract] = useState<Row[]>([]);
   let body;
   if (page === "carte") body = <Card token={slug!} />;
@@ -572,7 +544,7 @@ export default function Client({
       </>
     );
   const inSettings =
-    page === "app" && tab === "Paramètres" && manager && !awaitingApproval;
+    page === "app" && tab === "Paramètres" && manager && current && !awaitingApproval;
   if (page === "app")
     body = (
       <>
@@ -584,7 +556,7 @@ export default function Client({
               workspace={w}
               workspaces={me.spaces || []}
               profile={me.profile}
-              role={space.role && labels[space.role]}
+              role={role && labels[role]}
               pending={
                 arr("admissions").filter((a) => a.state === "pending").length
               }
@@ -600,7 +572,7 @@ export default function Client({
               })}
             />
             <div className="console-heading">
-              <h1>{tab === "Accueil" ? "Tableau de bord" : tab}</h1>
+              <h1>{tab === "Accueil" ? "Tableau de bord" : tab || "Mon espace"}</h1>
               {space.name && <p>{space.name}</p>}
             </div>
           </>
@@ -643,7 +615,7 @@ export default function Client({
         )}
         {!awaitingApproval &&
           !inSettings &&
-          (!state.members ? (
+          (!current ? (
             <div
               role="status"
               className={workspaceError || error ? "" : "skeleton"}
@@ -652,7 +624,18 @@ export default function Client({
             </div>
           ) : (
             <>
-              {tab === "Accueil" && (
+              {!tabs.length && <p className="emptyPanel">Aucun module autorisé. Contactez le gérant de votre coworking.</p>}
+              {tab === "Accueil" && !fullDashboard && (
+                <section className="settings-panel" aria-label="Indicateurs principaux">
+                  <h2>Activité du coworking</h2>
+                  <p>Présents actuellement · {kpi.present ?? "—"}</p>
+                  <p>Visites ce mois · {kpi.visits ?? "—"}</p>
+                  <p>Renouvellements ce mois · {kpi.renewals ?? "—"}</p>
+                  {tabs.includes("Caisse") && <p>Encaissé ce mois · {money(kpi.income || 0)}</p>}
+                  {tabs.includes("Dépenses") && <p>Dépenses ce mois · {money(kpi.expenses || 0)}</p>}
+                </section>
+              )}
+              {tab === "Accueil" && fullDashboard && (
                 <>
                   <DashboardPeriod
                     from={from}
@@ -1048,7 +1031,7 @@ export default function Client({
                   slug={admissionForm?.slug}
                   run={run}
                   refresh={refresh}
-                  openMember={openMember}
+                  openMember={tabs.includes("Membres") ? openMember : undefined}
                 />
               )}
               {tab === "Membres" &&
@@ -1056,6 +1039,7 @@ export default function Client({
                   <MemberProfile
                     key={mid}
                     member={selectedMember}
+                    canBill={tabs.includes("Caisse")}
                     section={memberSection}
                     onBack={showDirectory}
                     directory={memberSummaries}
@@ -1094,11 +1078,11 @@ export default function Client({
                     }
                     manage={
                       <>
-                        <AccessForm
+                        {tabs.includes("Caisse") && <AccessForm
                           plans={arr("plans")}
                           renewal={arr("passes").some((p) => p.member_id === mid)}
                           submit={(p) => run("sell", { ...p, member: mid })}
-                        />
+                        />}
                         <details className="members-panel member-preferences">
                           <summary>Groupe et préférences</summary>
                           <Form
@@ -1122,6 +1106,7 @@ export default function Client({
                 ) : (
                   <MemberDirectory
                     members={memberSummaries}
+                    canBill={tabs.includes("Caisse")}
                     query={search}
                     filter={memberFilter}
                     list={list}
@@ -1129,7 +1114,7 @@ export default function Client({
                     onFilter={MF}
                     onToggle={() => setList(!list)}
                     onOpen={openMember}
-                    onAdmit={() => openModule("Admissions")}
+                    onAdmit={tabs.includes("Admissions") ? () => openModule("Admissions") : undefined}
                   />
                 ))}
               {tab === "Pointage" && (
@@ -1262,137 +1247,28 @@ export default function Client({
               )}
               {tab === "Réservations" && (
                 <Reservations
+                  canBill={tabs.includes("Caisse")}
                   key={w}
                   bookings={arr("bookings")}
                   rooms={arr("rooms")}
-                  members={arr("members")}
+                  members={tabs.includes("Membres") ? arr("members") : []}
                   passes={arr("passes")}
                   moves={arr("hour_moves")}
                   run={run}
                 />
               )}
               {tab === "Caisse" && (
-                <>
-                  <div className="work-filters">
-                    <label>
-                      Rechercher un client
-                      <input
-                        type="search"
-                        value={financeQuery}
-                        onChange={(e) => FinanceQuery(e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      État du paiement
-                      <select
-                        aria-label="État du paiement"
-                        value={paymentFilter}
-                        onChange={(e) => setPaymentFilter(e.target.value)}
-                      >
-                        <option value="">Tous les règlements</option>
-                        <option value="due">Impayés</option>
-                        <option value="partial">Partiels</option>
-                        <option value="paid">Soldés</option>
-                      </select>
-                    </label>
-                  </div>
-                  <Ledger sales={filteredSales as any} />
-                </>
+                <CashRegister
+                  key={w}
+                  workspace={w}
+                  manager={manager}
+                  sales={sales}
+                  filters={cashFilters}
+                  setFilters={setCashFilters}
+                  run={run}
+                  onCustomize={() => openModule("Paramètres", "invoices")}
+                />
               )}
-              {tab === "Caisse" && manager && (
-                <details className="toolDrawer">
-                  <summary>Rembourser un paiement</summary>
-                  <Form
-                    title="Remboursement tracé"
-                    button="Enregistrer le remboursement"
-                    fields={[
-                      [
-                        "id",
-                        "Paiement",
-                        "select",
-                        arr("payments")
-                          .filter((p) => p.amount > 0)
-                          .map((p) => [
-                            p.id,
-                            date(p.happened) + " · " + money(p.amount),
-                          ]),
-                      ],
-                      ["amount", "Montant", "number"],
-                      ["reason", "Motif"],
-                    ]}
-                    submit={(p) => run("refund", p)}
-                  />
-                </details>
-              )}
-              {tab === "Caisse" && (
-                <details className="toolDrawer">
-                  <summary>Nouvelle vente de service</summary>
-                  <Form
-                    title="Vente de service"
-                    button="Enregistrer la vente"
-                    fields={[
-                      ["contact", "Client"],
-                      ["label", "Prestation"],
-                      ["price", "Prix DH", "number"],
-                      ["paid", "Versé DH", "number", 0],
-                    ]}
-                    submit={(p) => run("service", p)}
-                  />
-                </details>
-              )}
-              {tab === "Caisse" &&
-                filteredSales.map((x) => (
-                  <article key={x.id}>
-                    <h3>
-                      {x.customer} · {money(x.total)}
-                    </h3>
-                    <p>
-                      Encaissé {money(x.paid)} · À percevoir{" "}
-                      {money(x.total - x.paid)}
-                    </p>
-                    {x.total > x.paid && (
-                      <Form
-                        fields={[
-                          ["paid", "Montant", "number"],
-                          ["date", "Date du règlement", "date", localDay()],
-                          [
-                            "mode",
-                            "Mode",
-                            "select",
-                            [
-                              ["Espèces", "Espèces"],
-                              ["Carte", "Carte"],
-                              ["Virement", "Virement"],
-                            ],
-                          ],
-                        ]}
-                        button="Encaisser le règlement"
-                        minimum={{ paid: 0.01 }}
-                        submit={(p) => run("pay", { ...p, id: x.id })}
-                      />
-                    )}
-                    <button onClick={click(() => documentPDF(x.id))}>
-                      Facture PDF
-                    </button>
-                    {arr("payments")
-                      .filter((y) => y.sale_id === x.id)
-                      .map((y) => (
-                        <button
-                          key={y.id}
-                          onClick={click(() => documentPDF(x.id, y.id))}
-                        >
-                          Reçu · {money(y.amount)}
-                        </button>
-                      ))}
-                    {manager && (
-                      <Form
-                        fields={[["reason", "Motif de l’avoir"]]}
-                        button="Annuler la vente par avoir"
-                        submit={(p) => run("voidSale", { ...p, id: x.id })}
-                      />
-                    )}
-                  </article>
-                ))}
               {tab === "Dépenses" && (
                 <Expenses key={w} workspace={w} items={arr("expenses")} run={run} />
               )}
@@ -1515,9 +1391,10 @@ export default function Client({
         {inSettings && (
           <SettingsLayout
             key={w}
+            initialSection={settingsSection}
             space={space.name}
             profile={me.profile}
-            loading={!state.members}
+            loading={!current}
             error={workspaceError}
             onRetry={loadWorkspace}
             onBack={() => {
@@ -1662,6 +1539,14 @@ export default function Client({
                   <MobileInstall />
                 </>
               ),
+              invoices: (
+                <InvoiceSettings
+                  name={space.name}
+                  logo={space.logo}
+                  saved={settings.invoice}
+                  onSave={(style) => run("invoiceSettings", style)}
+                />
+              ),
               billing: (
                 <section className="settings-panel">
                   <h2>Abonnement plateforme</h2>
@@ -1734,66 +1619,7 @@ export default function Client({
                 </>
               ),
               team: (
-                <>
-                  {arr("staff").some((x) => x.user_id !== me.userId) ? (
-                    <Form
-                      title="Permissions de l’équipe"
-                      fields={[
-                        [
-                          "id",
-                          "Employé",
-                          "select",
-                          arr("staff")
-                            .filter((x) => x.user_id !== me.userId)
-                            .map((x) => [
-                              x.user_id,
-                              x.display_name + " · " + labels[x.role],
-                            ]),
-                        ],
-                        [
-                          "role",
-                          "Permission",
-                          "select",
-                          [
-                            ["reception", "Réception"],
-                            ["manager", "Gérant"],
-                            ["remove", "Retirer de cet espace"],
-                          ],
-                        ],
-                      ]}
-                      submit={(p) => run("role", p)}
-                    />
-                  ) : (
-                    <p className="settings-panel">
-                      Invitez une autre personne pour gérer ses permissions.
-                    </p>
-                  )}
-                  <Form
-                    title="Inviter un employé"
-                    fields={[
-                      ["email", "Adresse e-mail", "email"],
-                      [
-                        "role",
-                        "Rôle",
-                        "select",
-                        [
-                          ["reception", "Réception"],
-                          ["manager", "Gérant"],
-                        ],
-                      ],
-                    ]}
-                    submit={async (p) => {
-                      let r = await run("invite", p);
-                      return {
-                        message:
-                          "Lien à transmettre : " +
-                          location.origin +
-                          "/invitation/" +
-                          r.token,
-                      };
-                    }}
-                  />
-                </>
+                <TeamSettings staff={state.staff} userId={me.userId} run={run} />
               ),
               whatsapp: (
                 <section className="settings-panel">

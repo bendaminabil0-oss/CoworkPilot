@@ -1,0 +1,184 @@
+.invoice-editor {
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) minmax(0, 1.12fr);
+  align-items: start;
+  gap: clamp(16px, 2vw, 32px);
+  max-width: 1140px;
+}
+.invoice-editor .invoice-controls {
+  margin: 0;
+}
+.invoice-controls fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.invoice-controls legend,
+.pilot-console .invoice-preview h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 680;
+}
+.invoice-controls legend {
+  margin-bottom: 12px;
+}
+.invoice-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pilot-console .invoice-choices button {
+  position: relative;
+  flex-direction: column;
+  padding: 10px 6px 8px;
+  gap: 8px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-size: clamp(12px, 1.1vw, 14px);
+  background: var(--paper);
+}
+.invoice-editor canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: white;
+  box-shadow:
+    0 2px 8px #25142015,
+    0 0 0 1px #25142009;
+}
+.invoice-choices canvas {
+  width: 76%;
+  max-width: 78px;
+}
+.pilot-console .invoice-choices button[aria-pressed="true"] {
+  background: var(--rose-soft);
+  border-color: var(--brick-red);
+  box-shadow: inset 0 0 0 1px var(--brick-red);
+  color: var(--dark-red);
+}
+.invoice-choices svg {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  background: var(--brick-red);
+  padding: 3px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  color: white;
+}
+.invoice-colors,
+.invoice-logo,
+.invoice-preview > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.invoice-colors {
+  margin: 5px -4px 0;
+}
+.pilot-console .invoice-colors button {
+  padding: 0;
+  width: clamp(36px, 3.1vw, 44px);
+  min-height: 44px;
+  background: transparent;
+}
+.invoice-colors button span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  margin: 0;
+  border-radius: 50%;
+}
+.invoice-colors button[aria-pressed="true"] span {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+.pilot-console .invoice-colors .invoice-picker {
+  display: flex;
+  align-items: center;
+  margin-inline: 6px 4px;
+  gap: 5px;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  min-height: 44px;
+}
+.invoice-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 10px;
+}
+.invoice-options select {
+  font-weight: 400;
+  font-size: 14px;
+  padding: 8px;
+}
+.invoice-picker input[type="text"] {
+  width: 70px;
+  border: 0;
+  min-height: 30px;
+  padding: 0;
+  font-weight: 550;
+}
+.invoice-picker input[type="color"] {
+  width: 22px;
+  height: 24px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.invoice-controls textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 68px;
+  border: 1px solid #d7d2d4;
+  border-radius: 8px;
+  padding: 9px 11px;
+  line-height: 1.5;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 15px;
+  color: var(--ink);
+}
+.invoice-logo {
+  gap: 10px;
+  flex-wrap: nowrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.invoice-logo img {
+  width: 44px;
+  height: 40px;
+  object-fit: contain;
+}
+.invoice-preview {
+  width: 100%;
+  max-width: 510px;
+  justify-self: center;
+  min-width: 0;
+}
+.invoice-preview > div {
+  justify-content: space-between;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.invoice-preview button.quiet {
+  padding: 8px 11px;
+  font-size: 13px;
+}
+@media (max-width: 980px) {
+  .invoice-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .invoice-controls textarea {
+    font-size: 16px;
+  }
+}

@@ -1,0 +1,51 @@
+.team-settings { min-width:0; }
+.team-row, .team-actions {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.team-row { justify-content:space-between; }
+.team-settings .team-row h2 {margin:0;}
+.team-settings button {font-size:14px; gap:7px; padding:10px 14px;}
+.team-settings .quiet {padding:9px 12px;}
+.team-settings .settings-panel > p {margin-top:14px;}
+.team-settings .team-form {
+  margin:18px 0 0;
+  padding:18px 0 0;
+  border:0; border-top:1px solid var(--line);
+  border-radius:0; box-shadow:none;
+}
+.team-form fieldset {
+  display:grid; gap:14px; min-width:0;
+  margin:0; padding:0; border:0;
+}
+.team-form fieldset p {margin:0; font-size:14px;}
+.team-fields,.team-modules {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;
+}
+.team-form :is(input,select) {
+  min-width:0; width:100%; font-size:15px; font-weight:400;
+}
+.team-password {position:relative;}
+.team-password input {padding-right:48px;}
+.team-password button.quiet {
+  position:absolute; right:2px; top:50%; transform:translateY(-50%);
+  border:0; min-height:38px; width:42px;
+}
+.team-form .team-modules label {
+  border:1px solid var(--line); border-radius:9px; padding:10px 12px; gap:10px;
+}
+.team-modules label:has(:checked) {
+  background:var(--rose-soft); border-color:var(--rose-red); color:var(--dark-red);
+}
+.team-modules svg {flex:none;}
+.team-modules input[type="checkbox"] {margin:0;}
+.team-settings small {display:block; font-weight:400; color:var(--muted); font-size:13px; overflow-wrap:anywhere;}
+.team-person {border-top:1px solid var(--line); margin-top:16px; padding-top:16px; overflow-wrap:anywhere;}
+.team-person .team-row > div:first-child {flex:1 1 280px; min-width:0;}
+@media(max-width:850px) {
+ .team-fields,.team-modules {grid-template-columns:minmax(0,1fr);}
+ .team-form :is(input,select) {font-size:16px;}
+ .team-settings button {font-size:13px;}
+ .team-settings .team-actions {flex-grow:1;}
+ .team-actions button {flex-grow:1;}
+}

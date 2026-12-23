@@ -699,8 +699,7 @@ body .pilot-console {
 .pilot-console form :is([role="alert"], [role="status"]):empty {
   display: none;
 }
-.pilot-console .reader-box,
-.tab-Caisse .work-filters {
+.pilot-console .reader-box {
   background: white;
   padding: clamp(14px, 2vw, 24px);
   border: 1px solid var(--line);
@@ -746,7 +745,4 @@ body .pilot-console {
     auto-fit,
     minmax(min(100%, max(235px, 30%)), 1fr)
   );
-}
-.tab-Caisse article > form {
-  box-shadow: none;
 }
