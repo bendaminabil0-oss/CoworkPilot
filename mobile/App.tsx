@@ -149,7 +149,7 @@ function Reception({
     return () => subscription.remove();
   }, [refreshPermission, token]);
   const lock = useRef(false);
-  async function api(op: string, data: Item = {}, t = token) {
+  async function api(op: string, data: Item = {}, t = token, workspace = w) {
     if (!base)
       throw Error(
         "Ouvrez les options de connexion pour configurer le serveur.",
@@ -160,7 +160,7 @@ function Reception({
         "Content-Type": "application/json",
         Authorization: "Bearer " + t,
       },
-      body: JSON.stringify({ op, data: { ...data, w }, mobile: true }),
+      body: JSON.stringify({ op, data: { ...data, w: workspace }, mobile: true }),
     });
     const r = await res.json();
     if (r.error) throw Error(r.error);
@@ -231,8 +231,44 @@ function Reception({
     lock.current = true;
     C(code);
     try {
-      V({ ...(await api("scan", { code, device })), device });
-      E("");
+      let result = await api("scan", { code, device });
+      let matchedSpace = w;
+      if (result.status === "Carte introuvable") {
+        for (const space of spaces) {
+          if (
+            space.id === w ||
+            !space.permissions?.includes("Pointage")
+          )
+            continue;
+          try {
+            const candidate = await api(
+              "scan",
+              { code, device },
+              token,
+              space.id,
+            );
+            if (
+              candidate.status !== "Carte introuvable" &&
+              candidate.status !== "Mode de pointage désactivé"
+            ) {
+              result = candidate;
+              matchedSpace = space.id;
+              break;
+            }
+          } catch {}
+        }
+      }
+      if (matchedSpace !== w) {
+        W(matchedSpace);
+        const matched = spaces.find((space) => space.id === matchedSpace);
+        if (matched) Screen(firstScreen(matched));
+      }
+      V({ ...result, device });
+      E(
+        result.status === "Carte introuvable"
+          ? "QR lu, mais carte non trouvée dans vos espaces accessibles. Vérifiez l’espace d’origine de la carte."
+          : "",
+      );
     } catch (e) {
       E(String(e));
       lock.current = false;
