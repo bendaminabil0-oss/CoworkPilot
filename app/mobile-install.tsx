@@ -6,12 +6,10 @@ import QRCode from "qrcode";
 const apk = "/cowork-pilot.apk";
 
 export function MobileInstall() {
-  const [origin, setOrigin] = useState("");
   const [qr, setQr] = useState("");
   useEffect(() => {
     const site = window.location.origin;
     if (!site.startsWith("https://")) return;
-    setOrigin(site);
     QRCode.toDataURL(site + apk, { width: 300, margin: 4 })
       .then(setQr)
       .catch(() => setQr(""));
@@ -27,21 +25,11 @@ export function MobileInstall() {
           Téléchargez Cowork Pilot Réception sur votre téléphone Android et
           ouvrez le fichier APK pour l’installer.
         </p>
-        {origin ? (
-          <p>
-            À l’ouverture, connectez-vous directement avec votre e-mail et mot
-            de passe habituels, puis autorisez la caméra. Si l’adresse du
-            serveur n’est pas intégrée à l’APK, ajoutez{" "}
-            <strong>{origin}</strong>
-            une seule fois dans les options de connexion de l’application.
-          </p>
-        ) : (
-          <p>
-            Pour connecter le téléphone, ouvrez ces paramètres depuis le site
-            HTTPS de votre coworking. Une adresse locale ne fonctionne pas sur
-            le téléphone.
-          </p>
-        )}
+        <p>
+          À l’ouverture, connectez-vous directement avec l’e-mail et le mot de
+          passe de votre équipe, puis autorisez la caméra. Le serveur est déjà
+          configuré dans cette version.
+        </p>
         <a className="btn" href={apk} download>
           <Download size={18} aria-hidden="true" /> Télécharger l’APK
         </a>
